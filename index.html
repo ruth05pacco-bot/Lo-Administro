@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b3b"><meta name="description" content="Administra productos, ventas, gastos, préstamos y devoluciones.">
+<title>Lo Administro</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div><div class="brand">LO <span>ADMINISTRO</span></div><p>Tu negocio bajo control.</p></div><span class="pill">Mi negocio</span></header>
+<main>
+<section class="welcome"><div><p class="eyebrow">RESUMEN GENERAL</p><h1>¡Hola, emprendedor!</h1><p class="muted">Así marcha tu negocio.</p></div><div class="date" id="today"></div></section>
+<section class="metrics">
+<article class="metric"><span>Ventas</span><strong id="salesTotal">S/ 0.00</strong><small id="salesCount">0 ventas</small></article>
+<article class="metric"><span>Gastos</span><strong id="expensesTotal">S/ 0.00</strong><small>Registrados</small></article>
+<article class="metric highlight"><span>Ganancia estimada</span><strong id="profitTotal">S/ 0.00</strong><small>Ventas menos costos y gastos</small></article>
+</section>
+<nav class="tabs" aria-label="Secciones">
+<button class="tab active" data-tab="inicio">Inicio</button><button class="tab" data-tab="productos">Productos</button><button class="tab" data-tab="ventas">Ventas</button><button class="tab" data-tab="gastos">Gastos</button><button class="tab" data-tab="prestamos">Préstamos</button><button class="tab" data-tab="calculadora">Calculadora</button>
+</nav>
+<section class="view active" id="inicio">
+<div class="section-heading"><div><p class="eyebrow">TU ACTIVIDAD</p><h2>Accesos rápidos</h2></div></div>
+<div class="quick-grid">
+<button class="quick" data-go="productos"><b>＋</b><span>Agregar producto</span></button><button class="quick" data-go="ventas"><b>↗</b><span>Registrar venta</span></button><button class="quick" data-go="gastos"><b>−</b><span>Registrar gasto</span></button><button class="quick" data-go="prestamos"><b>⇄</b><span>Prestar producto</span></button>
+</div>
+<div class="panel"><div class="section-heading"><div><p class="eyebrow">TU ACTIVIDAD</p><h2>Últimos movimientos</h2></div></div><div id="recentList" class="empty">Todavía no tienes movimientos.</div></div>
+<p class="notice">Esta versión guarda los datos en este dispositivo. No sincroniza entre celulares ni crea cuentas todavía. Haz copias de seguridad de tus registros importantes.</p>
+</section>
+<section class="view" id="productos">
+<div class="section-heading"><div><p class="eyebrow">INVENTARIO</p><h2>Mis productos</h2></div></div>
+<form id="productForm" class="form-card">
+<label>Nombre del producto<input id="productName" required placeholder="Ej. Crema facial"></label>
+<label>Código numérico que tú asignas<input id="productCode" required inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 00125"></label>
+<div class="two"><label>Costo (S/)<input id="productCost" type="number" min="0" step="0.01" required placeholder="0.00"></label><label>Precio de venta (S/)<input id="productPrice" type="number" min="0" step="0.01" required placeholder="0.00"></label></div>
+<label>Stock inicial<input id="productStock" type="number" min="0" step="1" value="0" required></label><button class="primary" type="submit">Guardar producto</button>
+</form>
+<label class="search-label">Buscar por nombre o código<input id="productSearch" type="search" placeholder="Escribe el nombre o código..."></label>
+<div id="productList" class="list"></div>
+</section>
+<section class="view" id="ventas">
+<div class="section-heading"><div><p class="eyebrow">INGRESOS</p><h2>Registrar una venta</h2></div></div>
+<form id="saleForm" class="form-card">
+<label>Buscar y seleccionar producto<select id="saleProduct" required><option value="">Selecciona un producto</option></select></label>
+<div class="two"><label>Cantidad<input id="saleQty" type="number" min="1" step="1" value="1" required></label><label>Precio unitario (S/)<input id="salePrice" type="number" min="0" step="0.01" required></label></div><button class="primary" type="submit">Guardar venta</button>
+</form><div id="saleList" class="list"></div>
+</section>
+<section class="view" id="gastos">
+<div class="section-heading"><div><p class="eyebrow">EGRESOS</p><h2>Registrar un gasto</h2></div></div>
+<form id="expenseForm" class="form-card"><label>Descripción<input id="expenseName" required placeholder="Ej. Pasaje, empaque, delivery"></label><label>Monto (S/)<input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><button class="primary" type="submit">Guardar gasto</button></form><div id="expenseList" class="list"></div>
+</section>
+<section class="view" id="prestamos">
+<div class="section-heading"><div><p class="eyebrow">CONTROL DE PRÉSTAMOS</p><h2>Prestar un producto</h2></div></div>
+<form id="loanForm" class="form-card">
+<label>Producto<select id="loanProduct" required><option value="">Selecciona un producto</option></select></label>
+<label>Persona que lo recibe<input id="loanPerson" required placeholder="Nombre de la persona"></label>
+<div class="two"><label>Cantidad<input id="loanQty" type="number" min="1" step="1" value="1" required></label><label>Fecha prevista de devolución<input id="loanDue" type="date" required></label></div>
+<button class="primary" type="submit">Registrar préstamo</button>
+</form>
+<div class="section-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Préstamos registrados</h2></div></div>
+<div id="loanList" class="list"></div>
+<div class="section-heading"><div><p class="eyebrow">DEVOLUCIONES</p><h2>Registrar devolución</h2></div></div>
+<form id="returnForm" class="form-card">
+<label>Préstamo<select id="returnLoan" required><option value="">Selecciona un préstamo pendiente</option></select></label>
+<div class="two"><label>Cantidad devuelta<input id="returnQty" type="number" min="1" step="1" value="1" required></label><label>Estado del producto<select id="returnCondition"><option value="Bueno">Bueno</option><option value="Dañado">Dañado</option></select></label></div>
+<button class="primary" type="submit">Guardar devolución</button>
+<p class="hint">Los productos devueltos en buen estado vuelven al stock disponible. Los dañados quedan fuera del stock disponible.</p>
+</form>
+</section>
+<section class="view" id="calculadora">
+<div class="section-heading"><div><p class="eyebrow">PRECIOS INTELIGENTES</p><h2>Calculadora de precios</h2></div></div>
+<div class="form-card"><label>Costo total por unidad (S/)<input id="calcCost" type="number" min="0" step="0.01" placeholder="Ej. 8.00"></label><label>Margen de ganancia deseado (%)<input id="calcMargin" type="number" min="0" max="95" step="1" value="30"></label><button class="primary" id="calculateBtn" type="button">Calcular precio</button><div class="result" id="calcResult">Ingresa tus costos para calcular un precio sugerido.</div></div>
+</section>
+</main><footer>LO ADMINISTRO · Versión inicial 1.1</footer><script src="app.js"></script>
+</body></html>
