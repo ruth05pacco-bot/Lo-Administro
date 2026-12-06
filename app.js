@@ -254,7 +254,8 @@ onAuthStateChanged(auth, async user => {
   $('demoNotice')?.remove();
   $('authScreen').hidden = true;
   $('appShell').hidden = false;
-  $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';\n  $('signOut').textContent = 'Salir';
+  $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';
+  $('signOut').textContent = 'Salir';
   $('today').textContent = new Intl.DateTimeFormat('es-PE', {dateStyle:'medium'}).format(new Date());
   try { await loadUserData(); }
   catch (error) {
