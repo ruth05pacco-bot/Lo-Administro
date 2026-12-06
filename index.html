@@ -30,29 +30,37 @@
 
 <div id="appShell" hidden>
 <header class="topbar">
-  <div><div class="brand">LO <span>ADMINISTRO</span></div><p>Tu negocio bajo control.</p></div>
+  <div class="brand-wrap"><div class="brand-mark">LA</div><div><div class="brand">LO <span>ADMINISTRO</span></div><p>Tu negocio bajo control.</p></div></div>
   <div class="account-area"><span id="userLabel" class="pill">Mi negocio</span><button id="signOut" class="signout-button" type="button">Salir</button></div>
 </header>
 <main>
-<section class="welcome"><div><p class="eyebrow">RESUMEN GENERAL</p><h1>¡Hola, emprendedor!</h1><p class="muted">Así marcha tu negocio.</p></div><div class="date" id="today"></div></section>
-<section class="metrics">
-<article class="metric"><span>Ventas</span><strong id="salesTotal">S/ 0.00</strong><small id="salesCount">0 ventas</small></article>
-<article class="metric"><span>Gastos</span><strong id="expensesTotal">S/ 0.00</strong><small>Registrados</small></article>
-<article class="metric highlight"><span>Ganancia estimada</span><strong id="profitTotal">S/ 0.00</strong><small>Ventas menos costos y gastos</small></article>
+<section class="welcome"><div><p class="eyebrow">PANEL PRINCIPAL</p><h1>¡Hola, emprendedor!</h1><p class="muted">Aquí tienes el resumen de la actividad de tu negocio.</p></div><div class="date"><span>HOY</span><strong id="today"></strong></div></section>
+<section class="metrics" aria-label="Indicadores del negocio">
+<article class="metric"><div class="metric-top"><span class="metric-icon sales-icon">↗</span><span class="metric-label">VENTAS TOTALES</span></div><strong id="salesTotal">S/ 0.00</strong><small id="salesCount">0 ventas</small></article>
+<article class="metric"><div class="metric-top"><span class="metric-icon expense-icon">−</span><span class="metric-label">GASTOS TOTALES</span></div><strong id="expensesTotal">S/ 0.00</strong><small>Gastos registrados</small></article>
+<article class="metric highlight"><div class="metric-top"><span class="metric-icon profit-icon">↗</span><span class="metric-label">GANANCIA ESTIMADA</span></div><strong id="profitTotal">S/ 0.00</strong><small>Ventas menos costos y gastos</small></article>
 </section>
 <nav class="tabs" aria-label="Secciones">
-<button class="tab active" data-tab="inicio">Inicio</button><button class="tab" data-tab="productos">Productos</button><button class="tab" data-tab="ventas">Ventas</button><button class="tab" data-tab="gastos">Gastos</button><button class="tab" data-tab="prestamos">Préstamos</button><button class="tab" data-tab="calculadora">Calculadora</button>
+<button class="tab active" data-tab="inicio"><span class="tab-icon">⌂</span><span>Inicio</span></button>
+<button class="tab" data-tab="productos"><span class="tab-icon">▦</span><span>Inventario</span></button>
+<button class="tab" data-tab="ventas"><span class="tab-icon">↗</span><span>Ventas</span></button>
+<button class="tab" data-tab="gastos"><span class="tab-icon">◈</span><span>Gastos</span></button>
+<button class="tab" data-tab="prestamos"><span class="tab-icon">⇄</span><span>Préstamos</span></button>
+<button class="tab" data-tab="calculadora"><span class="tab-icon">⌗</span><span>Calculadora</span></button>
 </nav>
 <section class="view active" id="inicio">
-<div class="section-heading"><div><p class="eyebrow">TU ACTIVIDAD</p><h2>Accesos rápidos</h2></div></div>
+<div class="section-heading"><div><p class="eyebrow">GESTIÓN DIARIA</p><h2>Accesos rápidos</h2><p class="section-subtitle">Las tareas más habituales de tu negocio, a un solo toque.</p></div></div>
 <div class="quick-grid">
-<button class="quick" data-go="productos"><b>＋</b><span>Agregar producto</span></button><button class="quick" data-go="ventas"><b>↗</b><span>Registrar venta</span></button><button class="quick" data-go="gastos"><b>−</b><span>Registrar gasto</span></button><button class="quick" data-go="prestamos"><b>⇄</b><span>Prestar producto</span></button>
+<button class="quick" data-go="productos"><b>＋</b><span>Agregar producto</span><small>Actualizar inventario</small></button>
+<button class="quick quick-primary" data-go="ventas"><b>↗</b><span>Registrar venta</span><small>Guardar una operación</small></button>
+<button class="quick" data-go="gastos"><b>−</b><span>Registrar gasto</span><small>Controlar egresos</small></button>
+<button class="quick" data-go="prestamos"><b>⇄</b><span>Prestar producto</span><small>Controlar devoluciones</small></button>
 </div>
-<div class="panel"><div class="section-heading"><div><p class="eyebrow">TU ACTIVIDAD</p><h2>Últimos movimientos</h2></div></div><div id="recentList" class="empty">Todavía no tienes movimientos.</div></div>
+<div class="panel"><div class="section-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Últimos movimientos</h2><p class="section-subtitle">Un vistazo a las operaciones recientes.</p></div><span class="panel-tag">ACTIVIDAD</span></div><div id="recentList" class="empty">Todavía no tienes movimientos.</div></div>
 <p class="notice">Tus datos se guardan en tu cuenta y se sincronizan mediante Firebase cuando tienes conexión a internet.</p>
 </section>
 <section class="view" id="productos">
-<div class="section-heading"><div><p class="eyebrow">INVENTARIO</p><h2>Mis productos</h2></div></div>
+<div class="section-heading"><div><p class="eyebrow">INVENTARIO</p><h2>Inventario de productos</h2><p class="section-subtitle">Organiza tus productos, precios y existencias.</p></div></div>
 <form id="productForm" class="form-card">
 <label>Nombre del producto<input id="productName" required placeholder="Ej. Crema facial"></label>
 <label>Código numérico que tú asignas<input id="productCode" required inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 00125"></label>
@@ -63,18 +71,18 @@
 <div id="productList" class="list"></div>
 </section>
 <section class="view" id="ventas">
-<div class="section-heading"><div><p class="eyebrow">INGRESOS</p><h2>Registrar una venta</h2></div></div>
+<div class="section-heading"><div><p class="eyebrow">INGRESOS</p><h2>Registrar una venta</h2><p class="section-subtitle">Selecciona un producto y registra la cantidad vendida.</p></div></div>
 <form id="saleForm" class="form-card">
 <label>Buscar y seleccionar producto<select id="saleProduct" required><option value="">Selecciona un producto</option></select></label>
 <div class="two"><label>Cantidad<input id="saleQty" type="number" min="1" step="1" value="1" required></label><label>Precio unitario (S/)<input id="salePrice" type="number" min="0" step="0.01" required></label></div><button class="primary" type="submit">Guardar venta</button>
 </form><div id="saleList" class="list"></div>
 </section>
 <section class="view" id="gastos">
-<div class="section-heading"><div><p class="eyebrow">EGRESOS</p><h2>Registrar un gasto</h2></div></div>
+<div class="section-heading"><div><p class="eyebrow">EGRESOS</p><h2>Registrar un gasto</h2><p class="section-subtitle">Anota los gastos para conocer el resultado real del negocio.</p></div></div>
 <form id="expenseForm" class="form-card"><label>Descripción<input id="expenseName" required placeholder="Ej. Pasaje, empaque, delivery"></label><label>Monto (S/)<input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><button class="primary" type="submit">Guardar gasto</button></form><div id="expenseList" class="list"></div>
 </section>
 <section class="view" id="prestamos">
-<div class="section-heading"><div><p class="eyebrow">CONTROL DE PRÉSTAMOS</p><h2>Prestar un producto</h2></div></div>
+<div class="section-heading"><div><p class="eyebrow">CONTROL DE PRÉSTAMOS</p><h2>Control de préstamos</h2><p class="section-subtitle">Registra quién recibe tus productos y cuándo debe devolverlos.</p></div></div>
 <form id="loanForm" class="form-card">
 <label>Producto<select id="loanProduct" required><option value="">Selecciona un producto</option></select></label>
 <label>Persona que lo recibe<input id="loanPerson" required placeholder="Nombre de la persona"></label>
