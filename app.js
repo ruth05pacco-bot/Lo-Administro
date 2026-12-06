@@ -20,8 +20,18 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
-let products = [], sales = [], expenses = [], loans = [], currentUser = null, demoMode = false;
-const collections = ["products", "sales", "expenses", "loans"];
+let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false;
+const collections = ["products", "sales", "expenses", "loans", "categories"];
+const defaultCategories = [
+  {id:"cat-belleza", name:"Belleza y cosméticos", icon:"✨", isDefault:true},
+  {id:"cat-ropa", name:"Ropa y accesorios", icon:"👕", isDefault:true},
+  {id:"cat-alimentos", name:"Alimentos y bebidas", icon:"🍎", isDefault:true},
+  {id:"cat-tecnologia", name:"Tecnología", icon:"📱", isDefault:true},
+  {id:"cat-hogar", name:"Hogar", icon:"🏠", isDefault:true},
+  {id:"cat-juguetes", name:"Juguetes", icon:"🧸", isDefault:true},
+  {id:"cat-cuidado", name:"Salud y cuidado personal", icon:"🧴", isDefault:true},
+  {id:"cat-otros", name:"Otros", icon:"📦", isDefault:true}
+];
 const message = (text, isError = true) => {
   $("authMessage").textContent = text;
   $("authMessage").classList.toggle("error", isError);
@@ -40,7 +50,19 @@ async function loadCollection(name) {
 }
 async function loadUserData() {
   const loaded = await Promise.all(collections.map(loadCollection));
-  [products, sales, expenses, loans] = loaded;
+  [products, sales, expenses, loans, categories] = loaded;
+  if (!categories.length) {
+    categories = defaultCategories.map(c => ({...c}));
+    await saveCollection("categories", categories);
+  }
+  let changedLegacyProducts = false;
+  products.forEach(p => {
+    if (!p.categoryId) {
+      p.categoryId = "cat-otros";
+      changedLegacyProducts = true;
+    }
+  });
+  if (changedLegacyProducts) await saveCollection("products", products);
   render();
 }
 async function saveCollection(name, items) {
@@ -50,14 +72,15 @@ async function saveCollection(name, items) {
   }));
 }
 async function persist() {
+  if (demoMode && !currentUser) {
+    render();
+    return;
+  }
   if (!currentUser) return;
   try {
-    await Promise.all([
-      saveCollection("products", products),
-      saveCollection("sales", sales),
-      saveCollection("expenses", expenses),
-      saveCollection("loans", loans)
-    ]);
+    await Promise.all(collections.map(name => saveCollection(name, {
+      products, sales, expenses, loans, categories
+    }[name])));
     render();
   } catch (error) {
     console.error(error);
@@ -86,10 +109,38 @@ function render() {
   $('profitTotal').textContent = money(st - cost - ex);
   $('salesCount').textContent = sales.length + ' ventas';
   const q = ($('productSearch')?.value || '').trim().toLowerCase();
-  const filtered = products.filter(p => p.name.toLowerCase().includes(q) || String(p.code).includes(q));
+  const selectedCategory = $('categoryFilter')?.value || '';
+  const categoryName = id => categories.find(c => String(c.id) === String(id))?.name || 'Sin categoría';
+  const filtered = products.filter(p =>
+    (p.name.toLowerCase().includes(q) || String(p.code).includes(q)) &&
+    (!selectedCategory || String(p.categoryId || "cat-otros") === selectedCategory)
+  );
   $('productList').innerHTML = filtered.length ? filtered.map(p =>
-    `<div class="item"><div><strong>${esc(p.name)}</strong><small>Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span></div>`
-  ).join('') : '<div class="empty">No se encontraron productos.</div>';
+    `<div class="item"><div><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span></div>`
+  ).join('') : '<div class="empty">No se encontraron productos en esta categoría.</div>';
+  const productCategory = $('productCategory');
+  if (productCategory) {
+    const previous = productCategory.value;
+    productCategory.innerHTML = '<option value="">Selecciona una categoría</option>' + categories.map(c =>
+      `<option value="${esc(c.id)}">${esc(c.icon || "📦")} ${esc(c.name)}</option>`
+    ).join('');
+    if (categories.some(c => String(c.id) === previous)) productCategory.value = previous;
+  }
+  const categoryFilter = $('categoryFilter');
+  if (categoryFilter) {
+    const previous = categoryFilter.value;
+    categoryFilter.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(c =>
+      `<option value="${esc(c.id)}">${esc(c.name)}</option>`
+    ).join('');
+    if (categories.some(c => String(c.id) === previous)) categoryFilter.value = previous;
+  }
+  const categoryGrid = $('categoryGrid');
+  if (categoryGrid) {
+    categoryGrid.innerHTML = categories.map(c => {
+      const count = products.filter(p => String(p.categoryId || "cat-otros") === String(c.id)).length;
+      return `<button type="button" class="category-card" data-category-go="${esc(c.id)}"><span class="category-emoji">${esc(c.icon || "📦")}</span><span class="category-name">${esc(c.name)}</span><small>${count} ${count === 1 ? "producto" : "productos"}</small></button>`;
+    }).join('') || '<div class="empty">Todavía no hay categorías.</div>';
+  }
   const opts = products.map(p => `<option value="${p.id}">${esc(p.name)} · Código ${esc(p.code)} · Stock ${p.stock}</option>`).join('');
   $('saleProduct').innerHTML = '<option value="">Selecciona un producto</option>' + opts;
   $('loanProduct').innerHTML = '<option value="">Selecciona un producto</option>' + opts;
@@ -117,14 +168,37 @@ function render() {
   ).join('') : 'Todavía no tienes movimientos. Registra tu primera venta, gasto o préstamo.';
 }
 $('productSearch').addEventListener('input', render);
+$('categoryFilter').addEventListener('change', render);
+$('categoryGrid').addEventListener('click', e => {
+  const card = e.target.closest('[data-category-go]');
+  if (!card) return;
+  $('categoryFilter').value = card.dataset.categoryGo;
+  switchTab('productos');
+  render();
+});
 
 $('productForm').addEventListener('submit', async e => {
   e.preventDefault();
   const code = $('productCode').value.trim();
   if (!/^[0-9]+$/.test(code)) return alert('El código debe contener solo números.');
   if (products.some(p => String(p.code) === code)) return alert('Ese código ya existe en tu inventario. Elige otro.');
-  products.push({id: Date.now(), name:$('productName').value.trim(), code, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value});
+  const categoryId = $('productCategory').value;
+  if (!categoryId || !categories.some(c => String(c.id) === categoryId)) return alert('Selecciona una categoría para el producto.');
+  products.push({id: Date.now(), name:$('productName').value.trim(), code, categoryId, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value});
   e.target.reset(); $('productStock').value = 0; await persist();
+});
+$('categoryForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('categoryName').value.trim();
+  const normalized = name.toLocaleLowerCase('es');
+  if (!name) return;
+  if (categories.some(c => c.name.trim().toLocaleLowerCase('es') === normalized)) {
+    return alert('Ya existe una categoría con ese nombre.');
+  }
+  categories.push({id:'cat-' + Date.now(), name, icon:$('categoryIcon').value || '📦', isDefault:false});
+  e.target.reset();
+  await persist();
+  switchTab('catalogo');
 });
 $('saleProduct').addEventListener('change', () => {
   const p = products.find(x => x.id === +$('saleProduct').value);
@@ -178,7 +252,7 @@ $('calculateBtn').addEventListener('click', () => {
 
 function showLanding() {
   demoMode = false;
-  products = []; sales = []; expenses = []; loans = [];
+  products = []; sales = []; expenses = []; loans = []; categories = [];
   $('appShell').hidden = true;
   $('authScreen').hidden = false;
   $('userLabel').textContent = 'Mi negocio';
@@ -193,10 +267,11 @@ function startDemo() {
   const date = today.toLocaleDateString('es-PE');
   const dueDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3)
     .toISOString().slice(0, 10);
+  categories = defaultCategories.map(c => ({...c}));
   products = [
-    {id:9001, name:'Crema facial de muestra', code:'1001', cost:20, price:32, stock:8},
-    {id:9002, name:'Labial de muestra', code:'1002', cost:8, price:15, stock:12},
-    {id:9003, name:'Organizador de muestra', code:'1003', cost:12, price:22, stock:5}
+    {id:9001, name:'Crema facial de muestra', code:'1001', categoryId:'cat-belleza', cost:20, price:32, stock:8},
+    {id:9002, name:'Labial de muestra', code:'1002', categoryId:'cat-belleza', cost:8, price:15, stock:12},
+    {id:9003, name:'Organizador de muestra', code:'1003', categoryId:'cat-hogar', cost:12, price:22, stock:5}
   ];
   sales = [
     {id:9101, name:'Crema facial de muestra', code:'1001', qty:2, price:32, cost:20, date},

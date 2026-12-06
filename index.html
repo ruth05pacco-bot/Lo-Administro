@@ -42,6 +42,7 @@
 </section>
 <nav class="tabs" aria-label="Secciones">
 <button class="tab active" data-tab="inicio"><span class="tab-icon">⌂</span><span>Inicio</span></button>
+<button class="tab" data-tab="catalogo"><span class="tab-icon">▤</span><span>Catálogo</span></button>
 <button class="tab" data-tab="productos"><span class="tab-icon">▦</span><span>Inventario</span></button>
 <button class="tab" data-tab="ventas"><span class="tab-icon">↗</span><span>Ventas</span></button>
 <button class="tab" data-tab="gastos"><span class="tab-icon">◈</span><span>Gastos</span></button>
@@ -59,15 +60,45 @@
 <div class="panel"><div class="section-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Últimos movimientos</h2><p class="section-subtitle">Un vistazo a las operaciones recientes.</p></div><span class="panel-tag">ACTIVIDAD</span></div><div id="recentList" class="empty">Todavía no tienes movimientos.</div></div>
 <p class="notice">Tus datos se guardan en tu cuenta y se sincronizan mediante Firebase cuando tienes conexión a internet.</p>
 </section>
+
+<section class="view" id="catalogo">
+  <div class="section-heading">
+    <div><p class="eyebrow">ORGANIZA TU NEGOCIO</p><h2>Catálogo de categorías</h2><p class="section-subtitle">Agrupa tus productos para encontrarlos más rápido.</p></div>
+    <span class="panel-tag">PERSONALIZABLE</span>
+  </div>
+  <div id="categoryGrid" class="category-grid" aria-live="polite"></div>
+  <div class="panel category-create-panel">
+    <div class="section-heading"><div><p class="eyebrow">TU CATÁLOGO</p><h2>Crear mi categoría</h2><p class="section-subtitle">Agrega categorías propias según el tipo de negocio que tengas.</p></div></div>
+    <form id="categoryForm" class="form-card category-form">
+      <label>Nombre de la categoría<input id="categoryName" maxlength="35" required placeholder="Ej. Accesorios para celular"></label>
+      <label>Elige un icono
+        <select id="categoryIcon">
+          <option value="📦">📦 General</option><option value="✨">✨ Belleza</option>
+          <option value="👕">👕 Ropa</option><option value="🍎">🍎 Alimentos</option>
+          <option value="📱">📱 Tecnología</option><option value="🏠">🏠 Hogar</option>
+          <option value="🧸">🧸 Juguetes</option><option value="🧴">🧴 Cuidado personal</option>
+          <option value="🎁">🎁 Regalos</option><option value="🐾">🐾 Mascotas</option>
+          <option value="🛠️">🛠️ Herramientas</option><option value="💍">💍 Accesorios</option>
+        </select>
+      </label>
+      <button class="primary" type="submit">＋ Crear categoría</button>
+    </form>
+  </div>
+  <p class="notice">Las categorías de tu cuenta son privadas. En el modo demostración podrás probarlas sin guardar cambios en tu cuenta.</p>
+</section>
 <section class="view" id="productos">
 <div class="section-heading"><div><p class="eyebrow">INVENTARIO</p><h2>Inventario de productos</h2><p class="section-subtitle">Organiza tus productos, precios y existencias.</p></div></div>
 <form id="productForm" class="form-card">
 <label>Nombre del producto<input id="productName" required placeholder="Ej. Crema facial"></label>
+<label>Categoría<select id="productCategory" required><option value="">Selecciona una categoría</option></select></label>
 <label>Código numérico que tú asignas<input id="productCode" required inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 00125"></label>
 <div class="two"><label>Costo (S/)<input id="productCost" type="number" min="0" step="0.01" required placeholder="0.00"></label><label>Precio de venta (S/)<input id="productPrice" type="number" min="0" step="0.01" required placeholder="0.00"></label></div>
 <label>Stock inicial<input id="productStock" type="number" min="0" step="1" value="0" required></label><button class="primary" type="submit">Guardar producto</button>
 </form>
+<div class="inventory-filters">
 <label class="search-label">Buscar por nombre o código<input id="productSearch" type="search" placeholder="Escribe el nombre o código..."></label>
+<label class="search-label">Filtrar por categoría<select id="categoryFilter"><option value="">Todas las categorías</option></select></label>
+</div>
 <div id="productList" class="list"></div>
 </section>
 <section class="view" id="ventas">
