@@ -1,33 +1,215 @@
-const $=id=>document.getElementById(id),money=n=>'S/ '+Number(n||0).toFixed(2),load=k=>JSON.parse(localStorage.getItem('la_'+k)||'[]'),save=(k,v)=>localStorage.setItem('la_'+k,JSON.stringify(v));
-let products=load('products'),sales=load('sales'),expenses=load('expenses'),loans=load('loans');
-$('today').textContent=new Intl.DateTimeFormat('es-PE',{dateStyle:'medium'}).format(new Date());
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function persist(){save('products',products);save('sales',sales);save('expenses',expenses);save('loans',loans);render()}
-function switchTab(n){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===n));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===n))}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.go)));
-function loanStatus(l){if(l.returned>=l.qty)return 'Devuelto completamente';if(new Date(l.due+'T23:59:59')<new Date())return 'Vencido';if(l.returned>0)return 'Devuelto parcialmente';return 'Pendiente'}
-function render(){
- const st=sales.reduce((a,s)=>a+s.price*s.qty,0),cost=sales.reduce((a,s)=>a+s.cost*s.qty,0),ex=expenses.reduce((a,e)=>a+e.amount,0);
- $('salesTotal').textContent=money(st);$('expensesTotal').textContent=money(ex);$('profitTotal').textContent=money(st-cost-ex);$('salesCount').textContent=sales.length+' ventas';
- const q=($('productSearch')?.value||'').trim().toLowerCase();
- const filtered=products.filter(p=>p.name.toLowerCase().includes(q)||p.code.includes(q));
- $('productList').innerHTML=filtered.length?filtered.map(p=>`<div class="item"><div><strong>${esc(p.name)}</strong><small>Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span></div>`).join(''):'<div class="empty">No se encontraron productos.</div>';
- const opts=products.map(p=>`<option value="${p.id}">${esc(p.name)} · Código ${esc(p.code)} · Stock ${p.stock}</option>`).join('');
- $('saleProduct').innerHTML='<option value="">Selecciona un producto</option>'+opts;$('loanProduct').innerHTML='<option value="">Selecciona un producto</option>'+opts;
- $('saleList').innerHTML=sales.slice().reverse().map(s=>`<div class="item"><div><strong>${esc(s.name)}</strong><small>Código ${esc(s.code)} · ${s.qty} × ${money(s.price)} · ${s.date}</small></div><span class="amount">${money(s.qty*s.price)}</span></div>`).join('')||'<div class="empty">Aún no registras ventas.</div>';
- $('expenseList').innerHTML=expenses.slice().reverse().map(e=>`<div class="item"><div><strong>${esc(e.name)}</strong><small>${e.date}</small></div><span class="amount">${money(e.amount)}</span></div>`).join('')||'<div class="empty">Aún no registras gastos.</div>';
- $('loanList').innerHTML=loans.slice().reverse().map(l=>{const status=loanStatus(l),cls=status==='Vencido'?'overdue':status==='Devuelto completamente'?'done':'';return `<div class="item"><div><strong>${esc(l.product)} · ${esc(l.person)}</strong><small>Código ${esc(l.code)} · Prestado: ${l.qty} · Devuelto: ${l.returned} · Pendiente: ${l.qty-l.returned}<br>Devolución prevista: ${l.due}</small><span class="status ${cls}">${status}</span></div></div>`}).join('')||'<div class="empty">Todavía no hay préstamos registrados.</div>';
- const open=loans.filter(l=>l.returned<l.qty);$('returnLoan').innerHTML='<option value="">Selecciona un préstamo pendiente</option>'+open.map(l=>`<option value="${l.id}">${esc(l.product)} · ${esc(l.person)} · faltan ${l.qty-l.returned}</option>`).join('');
- const recent=[...sales.map(s=>({label:'Venta: '+s.name,amount:s.qty*s.price,date:s.date})),...expenses.map(e=>({label:'Gasto: '+e.name,amount:e.amount,date:e.date})),...loans.map(l=>({label:'Préstamo: '+l.product+' a '+l.person,amount:null,date:l.date}))].slice(-6).reverse();
- $('recentList').innerHTML=recent.length?recent.map(r=>`<div class="item"><div><strong>${esc(r.label)}</strong><small>${r.date}</small></div>${r.amount===null?'<span class="status">Préstamo</span>':`<span class="amount">${money(r.amount)}</span>`}</div>`).join(''):'Todavía no tienes movimientos. Registra tu primera venta, gasto o préstamo.';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDqza2Apd352nEcsQOpVzcJe11LrxmauRQ",
+  authDomain: "lo-administro.firebaseapp.com",
+  projectId: "lo-administro",
+  storageBucket: "lo-administro.firebasestorage.app",
+  messagingSenderId: "497182758260",
+  appId: "1:497182758260:web:412fc2747c16d5cc6a8821",
+  measurementId: "G-LM8KMN21VM"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+const $ = id => document.getElementById(id);
+const money = n => 'S/ ' + Number(n || 0).toFixed(2);
+let products = [], sales = [], expenses = [], loans = [], currentUser = null;
+const collections = ["products", "sales", "expenses", "loans"];
+const message = (text, isError = true) => {
+  $("authMessage").textContent = text;
+  $("authMessage").classList.toggle("error", isError);
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-$('productSearch').addEventListener('input',()=>render());
-$('productForm').addEventListener('submit',e=>{e.preventDefault();const code=$('productCode').value.trim();if(!/^[0-9]+$/.test(code))return alert('El código debe contener solo números.');if(products.some(p=>p.code===code))return alert('Ese código ya existe en tu inventario. Elige otro.');products.push({id:Date.now(),name:$('productName').value.trim(),code,cost:+$('productCost').value,price:+$('productPrice').value,stock:+$('productStock').value});e.target.reset();$('productStock').value=0;persist()});
-$('saleProduct').addEventListener('change',()=>{const p=products.find(x=>x.id===+$('saleProduct').value);if(p)$('salePrice').value=p.price});
-$('saleForm').addEventListener('submit',e=>{e.preventDefault();const p=products.find(x=>x.id===+$('saleProduct').value),qty=+$('saleQty').value,price=+$('salePrice').value;if(!p)return alert('Selecciona un producto.');if(qty>p.stock)return alert('No hay suficiente stock disponible.');p.stock-=qty;sales.push({name:p.name,code:p.code,qty,price,cost:p.cost,date:new Date().toLocaleDateString('es-PE')});e.target.reset();$('saleQty').value=1;persist()});
-$('expenseForm').addEventListener('submit',e=>{e.preventDefault();expenses.push({name:$('expenseName').value.trim(),amount:+$('expenseAmount').value,date:new Date().toLocaleDateString('es-PE')});e.target.reset();persist()});
-$('loanForm').addEventListener('submit',e=>{e.preventDefault();const p=products.find(x=>x.id===+$('loanProduct').value),qty=+$('loanQty').value,due=$('loanDue').value;if(!p)return alert('Selecciona un producto.');if(qty>p.stock)return alert('No hay suficiente stock disponible para prestar.');if(!due)return alert('Indica la fecha prevista de devolución.');p.stock-=qty;loans.push({id:Date.now(),product:p.name,code:p.code,productId:p.id,person:$('loanPerson').value.trim(),qty,returned:0,due,date:new Date().toLocaleDateString('es-PE'),returns:[]});e.target.reset();$('loanQty').value=1;persist()});
-$('returnLoan').addEventListener('change',()=>{const l=loans.find(x=>x.id===+$('returnLoan').value);if(l)$('returnQty').max=l.qty-l.returned});
-$('returnForm').addEventListener('submit',e=>{e.preventDefault();const l=loans.find(x=>x.id===+$('returnLoan').value),qty=+$('returnQty').value,condition=$('returnCondition').value;if(!l)return alert('Selecciona un préstamo pendiente.');if(qty<1||qty>l.qty-l.returned)return alert('La cantidad supera lo que falta devolver.');l.returned+=qty;l.returns.push({qty,condition,date:new Date().toLocaleDateString('es-PE')});if(condition==='Bueno'){const p=products.find(x=>x.id===l.productId);if(p)p.stock+=qty;}e.target.reset();$('returnQty').value=1;persist()});
-$('calculateBtn').addEventListener('click',()=>{const c=+$('calcCost').value,m=+$('calcMargin').value;if(c<=0||m<0||m>=100){$('calcResult').textContent='Ingresa un costo mayor que cero y un margen entre 0 y 99%.';return}const p=c/(1-m/100);$('calcResult').innerHTML=`Precio sugerido: <strong>${money(p)}</strong><br>Ganancia por unidad: ${money(p-c)}<br>Margen sobre precio de venta: ${m}%`});
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));render();
+function userCollection(name) {
+  if (!currentUser) throw new Error("No hay una sesión activa.");
+  return collection(db, "users", currentUser.uid, name);
+}
+async function loadCollection(name) {
+  const snap = await getDocs(userCollection(name));
+  return snap.docs.map(d => ({ ...d.data(), id: d.data().id ?? d.id }));
+}
+async function loadUserData() {
+  const loaded = await Promise.all(collections.map(loadCollection));
+  [products, sales, expenses, loans] = loaded;
+  render();
+}
+async function saveCollection(name, items) {
+  await Promise.all(items.map(item => {
+    const id = String(item.id);
+    return setDoc(doc(db, "users", currentUser.uid, name, id), item);
+  }));
+}
+async function persist() {
+  if (!currentUser) return;
+  try {
+    await Promise.all([
+      saveCollection("products", products),
+      saveCollection("sales", sales),
+      saveCollection("expenses", expenses),
+      saveCollection("loans", loans)
+    ]);
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("No se pudieron guardar los cambios. Revisa tu conexión e inténtalo de nuevo. Tus datos en pantalla no se han borrado.");
+  }
+}
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === n));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === n));
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
+
+function loanStatus(l) {
+  if (l.returned >= l.qty) return 'Devuelto completamente';
+  if (new Date(l.due + 'T23:59:59') < new Date()) return 'Vencido';
+  if (l.returned > 0) return 'Devuelto parcialmente';
+  return 'Pendiente';
+}
+function render() {
+  const st = sales.reduce((a,s) => a + s.price * s.qty, 0);
+  const cost = sales.reduce((a,s) => a + s.cost * s.qty, 0);
+  const ex = expenses.reduce((a,e) => a + e.amount, 0);
+  $('salesTotal').textContent = money(st);
+  $('expensesTotal').textContent = money(ex);
+  $('profitTotal').textContent = money(st - cost - ex);
+  $('salesCount').textContent = sales.length + ' ventas';
+  const q = ($('productSearch')?.value || '').trim().toLowerCase();
+  const filtered = products.filter(p => p.name.toLowerCase().includes(q) || String(p.code).includes(q));
+  $('productList').innerHTML = filtered.length ? filtered.map(p =>
+    `<div class="item"><div><strong>${esc(p.name)}</strong><small>Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span></div>`
+  ).join('') : '<div class="empty">No se encontraron productos.</div>';
+  const opts = products.map(p => `<option value="${p.id}">${esc(p.name)} · Código ${esc(p.code)} · Stock ${p.stock}</option>`).join('');
+  $('saleProduct').innerHTML = '<option value="">Selecciona un producto</option>' + opts;
+  $('loanProduct').innerHTML = '<option value="">Selecciona un producto</option>' + opts;
+  $('saleList').innerHTML = sales.slice().reverse().map(s =>
+    `<div class="item"><div><strong>${esc(s.name)}</strong><small>Código ${esc(s.code)} · ${s.qty} × ${money(s.price)} · ${esc(s.date)}</small></div><span class="amount">${money(s.qty*s.price)}</span></div>`
+  ).join('') || '<div class="empty">Aún no registras ventas.</div>';
+  $('expenseList').innerHTML = expenses.slice().reverse().map(e =>
+    `<div class="item"><div><strong>${esc(e.name)}</strong><small>${esc(e.date)}</small></div><span class="amount">${money(e.amount)}</span></div>`
+  ).join('') || '<div class="empty">Aún no registras gastos.</div>';
+  $('loanList').innerHTML = loans.slice().reverse().map(l => {
+    const status = loanStatus(l), cls = status === 'Vencido' ? 'overdue' : status === 'Devuelto completamente' ? 'done' : '';
+    return `<div class="item"><div><strong>${esc(l.product)} · ${esc(l.person)}</strong><small>Código ${esc(l.code)} · Prestado: ${l.qty} · Devuelto: ${l.returned} · Pendiente: ${l.qty-l.returned}<br>Devolución prevista: ${esc(l.due)}</small><span class="status ${cls}">${status}</span></div></div>`;
+  }).join('') || '<div class="empty">Todavía no hay préstamos registrados.</div>';
+  const open = loans.filter(l => l.returned < l.qty);
+  $('returnLoan').innerHTML = '<option value="">Selecciona un préstamo pendiente</option>' + open.map(l =>
+    `<option value="${l.id}">${esc(l.product)} · ${esc(l.person)} · faltan ${l.qty-l.returned}</option>`
+  ).join('');
+  const recent = [
+    ...sales.map(s => ({label:'Venta: '+s.name, amount:s.qty*s.price, date:s.date})),
+    ...expenses.map(e => ({label:'Gasto: '+e.name, amount:e.amount, date:e.date})),
+    ...loans.map(l => ({label:'Préstamo: '+l.product+' a '+l.person, amount:null, date:l.date}))
+  ].slice(-6).reverse();
+  $('recentList').innerHTML = recent.length ? recent.map(r =>
+    `<div class="item"><div><strong>${esc(r.label)}</strong><small>${esc(r.date)}</small></div>${r.amount===null?'<span class="status">Préstamo</span>':`<span class="amount">${money(r.amount)}</span>`}</div>`
+  ).join('') : 'Todavía no tienes movimientos. Registra tu primera venta, gasto o préstamo.';
+}
+$('productSearch').addEventListener('input', render);
+
+$('productForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('productCode').value.trim();
+  if (!/^[0-9]+$/.test(code)) return alert('El código debe contener solo números.');
+  if (products.some(p => String(p.code) === code)) return alert('Ese código ya existe en tu inventario. Elige otro.');
+  products.push({id: Date.now(), name:$('productName').value.trim(), code, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value});
+  e.target.reset(); $('productStock').value = 0; await persist();
+});
+$('saleProduct').addEventListener('change', () => {
+  const p = products.find(x => x.id === +$('saleProduct').value);
+  if (p) $('salePrice').value = p.price;
+});
+$('saleForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = products.find(x => x.id === +$('saleProduct').value), qty = +$('saleQty').value, price = +$('salePrice').value;
+  if (!p) return alert('Selecciona un producto.');
+  if (qty > p.stock) return alert('No hay suficiente stock disponible.');
+  p.stock -= qty;
+  sales.push({id:Date.now(), name:p.name, code:p.code, qty, price, cost:p.cost, date:new Date().toLocaleDateString('es-PE')});
+  e.target.reset(); $('saleQty').value = 1; await persist();
+});
+$('expenseForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  expenses.push({id:Date.now(), name:$('expenseName').value.trim(), amount:+$('expenseAmount').value, date:new Date().toLocaleDateString('es-PE')});
+  e.target.reset(); await persist();
+});
+$('loanForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = products.find(x => x.id === +$('loanProduct').value), qty = +$('loanQty').value, due = $('loanDue').value;
+  if (!p) return alert('Selecciona un producto.');
+  if (qty > p.stock) return alert('No hay suficiente stock disponible para prestar.');
+  if (!due) return alert('Indica la fecha prevista de devolución.');
+  p.stock -= qty;
+  loans.push({id:Date.now(), product:p.name, code:p.code, productId:p.id, person:$('loanPerson').value.trim(), qty, returned:0, due, date:new Date().toLocaleDateString('es-PE'), returns:[]});
+  e.target.reset(); $('loanQty').value = 1; await persist();
+});
+$('returnLoan').addEventListener('change', () => {
+  const l = loans.find(x => x.id === +$('returnLoan').value);
+  if (l) $('returnQty').max = l.qty - l.returned;
+});
+$('returnForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const l = loans.find(x => x.id === +$('returnLoan').value), qty = +$('returnQty').value, condition = $('returnCondition').value;
+  if (!l) return alert('Selecciona un préstamo pendiente.');
+  if (qty < 1 || qty > l.qty-l.returned) return alert('La cantidad supera lo que falta devolver.');
+  l.returned += qty;
+  l.returns = l.returns || [];
+  l.returns.push({qty, condition, date:new Date().toLocaleDateString('es-PE')});
+  if (condition === 'Bueno') { const p = products.find(x => x.id === l.productId); if (p) p.stock += qty; }
+  e.target.reset(); $('returnQty').value = 1; await persist();
+});
+$('calculateBtn').addEventListener('click', () => {
+  const c = +$('calcCost').value, m = +$('calcMargin').value;
+  if (c <= 0 || m < 0 || m >= 100) { $('calcResult').textContent = 'Ingresa un costo mayor que cero y un margen entre 0 y 99%.'; return; }
+  const p = c / (1-m/100);
+  $('calcResult').innerHTML = `Precio sugerido: <strong>${money(p)}</strong><br>Ganancia por unidad: ${money(p-c)}<br>Margen sobre precio de venta: ${m}%`;
+});
+
+$('googleSignIn').addEventListener('click', async () => {
+  $('googleSignIn').disabled = true;
+  message('Abriendo Google…', false);
+  try { await signInWithPopup(auth, provider); }
+  catch (error) {
+    console.error(error);
+    const friendly = error.code === 'auth/unauthorized-domain'
+      ? 'Este dominio aún no está autorizado en Firebase. Debemos agregar el dominio de GitHub Pages.'
+      : error.code === 'auth/popup-closed-by-user'
+      ? 'Se cerró la ventana de Google. Puedes intentarlo nuevamente.'
+      : 'No se pudo iniciar sesión. Revisa la configuración y vuelve a intentarlo.';
+    message(friendly);
+  } finally { $('googleSignIn').disabled = false; }
+});
+$('signOut').addEventListener('click', async () => {
+  try { await signOut(auth); }
+  catch (error) { console.error(error); alert('No se pudo cerrar la sesión.'); }
+});
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  if (!user) {
+    $('appShell').hidden = true;
+    $('authScreen').hidden = false;
+    $('userLabel').textContent = 'Mi negocio';
+    return;
+  }
+  $('authScreen').hidden = true;
+  $('appShell').hidden = false;
+  $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';
+  $('today').textContent = new Intl.DateTimeFormat('es-PE', {dateStyle:'medium'}).format(new Date());
+  try { await loadUserData(); }
+  catch (error) {
+    console.error(error);
+    alert('No se pudieron cargar tus datos. Es posible que falten publicar las reglas de seguridad de Firestore.');
+  }
+});
