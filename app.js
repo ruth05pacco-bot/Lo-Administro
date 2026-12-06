@@ -20,8 +20,8 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
-let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false, editingCategoryId = null, editingProductId = null;
-const collections = ["products", "sales", "expenses", "loans", "categories"];
+let products = [], sales = [], expenses = [], loans = [], categories = [], movements = [], currentUser = null, demoMode = false, editingCategoryId = null, editingProductId = null;
+const collections = ["products", "sales", "expenses", "loans", "categories", "movements"];
 const defaultCategories = [
   {id:"cat-belleza", name:"Belleza y cosméticos", icon:"✨", isDefault:true},
   {id:"cat-ropa", name:"Ropa y accesorios", icon:"👕", isDefault:true},
@@ -50,7 +50,7 @@ async function loadCollection(name) {
 }
 async function loadUserData() {
   const loaded = await Promise.all(collections.map(loadCollection));
-  [products, sales, expenses, loans, categories] = loaded;
+  [products, sales, expenses, loans, categories, movements] = loaded;
   if (!categories.length) {
     categories = defaultCategories.map(c => ({...c}));
     await saveCollection("categories", categories);
@@ -79,7 +79,7 @@ async function persist() {
   if (!currentUser) return;
   try {
     await Promise.all(collections.map(name => saveCollection(name, {
-      products, sales, expenses, loans, categories
+      products, sales, expenses, loans, categories, movements
     }[name])));
     render();
   } catch (error) {
@@ -168,11 +168,31 @@ function render() {
   ).join('') : 'Todavía no tienes movimientos. Registra tu primera venta, gasto o préstamo.';
 }
 $('productSearch').addEventListener('input', render);
-function showProductDetails(p) {
-  const category = categories.find(c => String(c.id) === String(p.categoryId));
-  $('productDetailContent').innerHTML = `<h3>${esc(p.name)}</h3><p class="detail-category">${esc(category?.icon || '📦')} ${esc(category?.name || 'Sin categoría')}</p><div class="detail-grid"><div><small>Código</small><strong>${esc(p.code || '—')}</strong></div><div><small>Stock disponible</small><strong>${Number(p.stock) || 0}</strong></div><div><small>Costo</small><strong>${money(p.cost)}</strong></div><div><small>Precio de venta</small><strong>${money(p.price)}</strong></div><div><small>Ganancia por unidad</small><strong>${money((Number(p.price)||0)-(Number(p.cost)||0))}</strong></div></div>`;
-  $('productDetailModal').hidden = false;
+function addMovement(product, type, qty, note='') {
+  movements.push({id:Date.now()+Math.random(), productId:product.id, productName:product.name, code:product.code, type, qty:Number(qty)||0, note, date:new Date().toLocaleString('es-PE')});
 }
+let detailProductId = null;
+function showProductDetails(p, tab='resumen') {
+  detailProductId = String(p.id);
+  const category = categories.find(c => String(c.id) === String(p.categoryId));
+  const cost = Number(p.cost)||0, price = Number(p.price)||0, stock = Number(p.stock)||0;
+  const gain = price-cost, margin = price > 0 ? gain/price*100 : 0;
+  const history = movements.filter(m => String(m.productId) === String(p.id)).slice().reverse();
+  const options = Array.from({length:10},(_,i)=>(i+1)*10);
+  const selected = Number(p.marginReference || 30);
+  const image = p.image ? `<img class="detail-product-image" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.style.display='none'">` : `<div class="detail-product-placeholder">${esc(category?.icon || '📦')}</div>`;
+  $('productDetailContent').innerHTML = `
+    <div class="detail-product-head">${image}<div><h3 id="productDetailTitle">${esc(p.name)}</h3><p class="detail-category">${esc(category?.icon||'📦')} ${esc(category?.name||'Sin categoría')} · Código ${esc(p.code||'—')}</p><span class="status ${stock<=3?'overdue':'done'}">${stock<=3?'Stock bajo':'Disponible'} · ${stock} unidades</span></div></div>
+    <div class="detail-tabs"><button type="button" data-detail-tab="resumen" class="${tab==='resumen'?'active':''}">Resumen</button><button type="button" data-detail-tab="movimientos" class="${tab==='movimientos'?'active':''}">Movimientos (${history.length})</button><button type="button" data-detail-tab="detalles" class="${tab==='detalles'?'active':''}">Detalles</button></div>
+    ${tab==='resumen'?`<div class="detail-metrics"><div><small>Existencias iniciales</small><strong>${Number(p.initialStock ?? stock)}</strong></div><div><small>Entradas</small><strong>${history.filter(m=>m.type.toLowerCase().includes('entrada')).reduce((a,m)=>a+m.qty,0)}</strong></div><div><small>Salidas</small><strong>${history.filter(m=>m.type.toLowerCase().includes('salida')||m.type==='Venta').reduce((a,m)=>a+m.qty,0)}</strong></div><div><small>Stock actual</small><strong>${stock}</strong></div></div><div class="detail-grid"><div><small>Costo unitario</small><strong>${money(cost)}</strong></div><div><small>Precio de venta</small><strong>${money(price)}</strong></div><div><small>Ganancia por unidad</small><strong>${money(gain)}</strong></div><div><small>Valor del stock al costo</small><strong>${money(stock*cost)}</strong></div></div><div class="margin-box"><b>Margen de ganancia real</b><strong>${margin.toFixed(2)}%</strong><small>Ganancia ÷ precio de venta × 100</small><label>Porcentaje de referencia<select id="marginReference">${options.map(v=>`<option value="${v}" ${v===selected?'selected':''}>${v}%</option>`).join('')}</select></label><p>Con tu margen actual estás ${margin>=selected?'en o por encima':'por debajo'} del objetivo de ${selected}%.</p></div><div class="detail-actions"><button class="primary" type="button" data-stock-action="Entrada">＋ Registrar entrada</button><button class="secondary" type="button" data-stock-action="Salida">− Registrar salida</button></div>`:''}
+    ${tab==='movimientos'?`<div class="movement-list">${history.length?history.map(m=>`<div class="movement-row"><div><b>${esc(m.type)}</b><small>${esc(m.date)} · ${esc(m.note||'')}</small></div><strong class="${m.type.toLowerCase().includes('salida')||m.type==='Venta'?'negative':''}">${m.type.toLowerCase().includes('salida')||m.type==='Venta'?'-':'+'}${m.qty}</strong></div>`).join(''):'<p class="hint">Todavía no hay movimientos registrados para este producto.</p>'}</div>`:''}
+    ${tab==='detalles'?`<div class="detail-grid"><div><small>Nombre</small><strong>${esc(p.name)}</strong></div><div><small>Código</small><strong>${esc(p.code||'—')}</strong></div><div><small>Categoría</small><strong>${esc(category?.name||'Sin categoría')}</strong></div><div><small>Costo total del stock</small><strong>${money(stock*cost)}</strong></div><div><small>Venta total potencial</small><strong>${money(stock*price)}</strong></div><div><small>Ganancia potencial del stock</small><strong>${money(stock*gain)}</strong></div></div>`:''}`;
+}
+$('productDetailContent').addEventListener('click', async e => {
+  const tab=e.target.closest('[data-detail-tab]'); if(tab){const p=products.find(x=>String(x.id)===detailProductId); if(p)showProductDetails(p,tab.dataset.detailTab); return;}
+  const action=e.target.closest('[data-stock-action]'); if(action){const p=products.find(x=>String(x.id)===detailProductId);if(!p)return;const qty=Number(prompt(action.dataset.stockAction==='Entrada'?'¿Cuántas unidades ingresan?':'¿Cuántas unidades salen?'));if(!Number.isInteger(qty)||qty<=0)return alert('Ingresa una cantidad entera mayor que cero.');if(action.dataset.stockAction==='Salida'&&qty>p.stock)return alert('No hay suficiente stock.');p.stock+=action.dataset.stockAction==='Entrada'?qty:-qty;addMovement(p,action.dataset.stockAction==='Entrada'?'Entrada':'Salida',qty,'Movimiento manual');await persist();showProductDetails(p);}
+});
+$('productDetailContent').addEventListener('change', async e=>{if(e.target.id==='marginReference'){const p=products.find(x=>String(x.id)===detailProductId);if(p){p.marginReference=Number(e.target.value);await persist();showProductDetails(p);}}});
 $('productDetailClose').addEventListener('click', () => $('productDetailModal').hidden = true);
 $('productDetailModal').addEventListener('click', e => { if (e.target === $('productDetailModal')) $('productDetailModal').hidden = true; });
 
@@ -193,7 +213,7 @@ $('productList').addEventListener('click', async e => {
     $('productCode').value = product.code || '';
     $('productCost').value = product.cost ?? 0;
     $('productPrice').value = product.price ?? 0;
-    $('productStock').value = product.stock ?? 0;
+    $('productStock').value = product.stock ?? 0; $('productImage').value = product.image || ''; 
     $('productFormTitle').textContent = 'Editar producto';
     $('productSubmit').textContent = 'Guardar cambios';
     $('productCancel').hidden = false;
@@ -211,7 +231,7 @@ $('productList').addEventListener('click', async e => {
 function resetProductEditor() {
   editingProductId = null;
   $('productForm').reset();
-  $('productStock').value = 0;
+  $('productStock').value = 0; $('productImage').value='';
   $('productFormTitle').textContent = 'Agregar producto';
   $('productSubmit').textContent = 'Guardar producto';
   $('productCancel').hidden = true;
@@ -266,13 +286,13 @@ $('productForm').addEventListener('submit', async e => {
   if (products.some(p => String(p.code) === code && String(p.id) !== String(editingProductId))) return alert('Ese código ya existe en tu inventario. Elige otro.');
   const categoryId = $('productCategory').value;
   if (!categoryId || !categories.some(c => String(c.id) === categoryId)) return alert('Selecciona una categoría para el producto.');
-  const values = {name:$('productName').value.trim(), code, categoryId, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value};
+  const values = {name:$('productName').value.trim(), code, categoryId, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value, image:$('productImage').value.trim()};
   if (editingProductId) {
     const product = products.find(p => String(p.id) === String(editingProductId));
     if (!product) return resetProductEditor();
     Object.assign(product, values);
   } else {
-    products.push({id: Date.now(), ...values});
+    const newProduct = {id: Date.now(), ...values, initialStock:values.stock}; products.push(newProduct); if (newProduct.stock > 0) addMovement(newProduct, 'Entrada inicial', newProduct.stock, 'Existencias iniciales');
   }
   resetProductEditor(); await persist();
 });
@@ -305,7 +325,7 @@ $('saleForm').addEventListener('submit', async e => {
   const p = products.find(x => x.id === +$('saleProduct').value), qty = +$('saleQty').value, price = +$('salePrice').value;
   if (!p) return alert('Selecciona un producto.');
   if (qty > p.stock) return alert('No hay suficiente stock disponible.');
-  p.stock -= qty;
+  p.stock -= qty; addMovement(p, 'Venta', qty, 'Salida por venta');
   sales.push({id:Date.now(), name:p.name, code:p.code, qty, price, cost:p.cost, date:new Date().toLocaleDateString('es-PE')});
   e.target.reset(); $('saleQty').value = 1; await persist();
 });
@@ -320,7 +340,7 @@ $('loanForm').addEventListener('submit', async e => {
   if (!p) return alert('Selecciona un producto.');
   if (qty > p.stock) return alert('No hay suficiente stock disponible para prestar.');
   if (!due) return alert('Indica la fecha prevista de devolución.');
-  p.stock -= qty;
+  p.stock -= qty; addMovement(p, 'Salida por préstamo', qty, 'Préstamo a '+$('loanPerson').value.trim());
   loans.push({id:Date.now(), product:p.name, code:p.code, productId:p.id, person:$('loanPerson').value.trim(), qty, returned:0, due, date:new Date().toLocaleDateString('es-PE'), returns:[]});
   e.target.reset(); $('loanQty').value = 1; await persist();
 });
@@ -336,7 +356,7 @@ $('returnForm').addEventListener('submit', async e => {
   l.returned += qty;
   l.returns = l.returns || [];
   l.returns.push({qty, condition, date:new Date().toLocaleDateString('es-PE')});
-  if (condition === 'Bueno') { const p = products.find(x => x.id === l.productId); if (p) p.stock += qty; }
+  if (condition === 'Bueno') { const p = products.find(x => x.id === l.productId); if (p) { p.stock += qty; addMovement(p, 'Entrada por devolución', qty, 'Devolución en buen estado'); } }
   e.target.reset(); $('returnQty').value = 1; await persist();
 });
 $('calculateBtn').addEventListener('click', () => {
@@ -348,7 +368,7 @@ $('calculateBtn').addEventListener('click', () => {
 
 function showLanding() {
   demoMode = false;
-  products = []; sales = []; expenses = []; loans = []; categories = [];
+  products = []; sales = []; expenses = []; loans = []; categories = []; movements = [];
   $('appShell').hidden = true;
   $('authScreen').hidden = false;
   $('userLabel').textContent = 'Mi negocio';
@@ -369,6 +389,7 @@ function startDemo() {
     {id:9002, name:'Labial de muestra', code:'1002', categoryId:'cat-belleza', cost:8, price:15, stock:12},
     {id:9003, name:'Organizador de muestra', code:'1003', categoryId:'cat-hogar', cost:12, price:22, stock:5}
   ];
+  movements = [];
   sales = [
     {id:9101, name:'Crema facial de muestra', code:'1001', qty:2, price:32, cost:20, date},
     {id:9102, name:'Labial de muestra', code:'1002', qty:1, price:15, cost:8, date}
