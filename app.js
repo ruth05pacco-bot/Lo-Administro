@@ -20,7 +20,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
-let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false, editingCategoryId = null;
+let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false, editingCategoryId = null, editingProductId = null;
 const collections = ["products", "sales", "expenses", "loans", "categories"];
 const defaultCategories = [
   {id:"cat-belleza", name:"Belleza y cosméticos", icon:"✨", isDefault:true},
@@ -116,7 +116,7 @@ function render() {
     (!selectedCategory || String(p.categoryId || "cat-otros") === selectedCategory)
   );
   $('productList').innerHTML = filtered.length ? filtered.map(p =>
-    `<div class="item"><div><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span></div>`
+    `<article class="item product-item" data-product-details="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver detalles de ${esc(p.name)}"><div class="product-info"><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span><details class="product-menu"><summary aria-label="Más opciones" title="Más opciones">⋮</summary><div class="product-menu-options"><button type="button" data-product-edit="${esc(p.id)}">✎ Editar</button><button type="button" class="danger" data-product-delete="${esc(p.id)}">▢ Eliminar</button></div></details></article>`
   ).join('') : '<div class="empty">No se encontraron productos en esta categoría.</div>';
   const productCategory = $('productCategory');
   if (productCategory) {
@@ -168,6 +168,55 @@ function render() {
   ).join('') : 'Todavía no tienes movimientos. Registra tu primera venta, gasto o préstamo.';
 }
 $('productSearch').addEventListener('input', render);
+function showProductDetails(p) {
+  const category = categories.find(c => String(c.id) === String(p.categoryId));
+  $('productDetailContent').innerHTML = `<h3>${esc(p.name)}</h3><p class="detail-category">${esc(category?.icon || '📦')} ${esc(category?.name || 'Sin categoría')}</p><div class="detail-grid"><div><small>Código</small><strong>${esc(p.code || '—')}</strong></div><div><small>Stock disponible</small><strong>${Number(p.stock) || 0}</strong></div><div><small>Costo</small><strong>${money(p.cost)}</strong></div><div><small>Precio de venta</small><strong>${money(p.price)}</strong></div><div><small>Ganancia por unidad</small><strong>${money((Number(p.price)||0)-(Number(p.cost)||0))}</strong></div></div>`;
+  $('productDetailModal').hidden = false;
+}
+$('productDetailClose').addEventListener('click', () => $('productDetailModal').hidden = true);
+$('productDetailModal').addEventListener('click', e => { if (e.target === $('productDetailModal')) $('productDetailModal').hidden = true; });
+
+$('productList').addEventListener('click', async e => {
+  const details = e.target.closest('[data-product-details]');
+  if (details && !e.target.closest('.product-menu')) {
+    const product = products.find(p => String(p.id) === details.dataset.productDetails);
+    if (product) showProductDetails(product);
+    return;
+  }
+  const edit = e.target.closest('[data-product-edit]');
+  if (edit) {
+    const product = products.find(p => String(p.id) === edit.dataset.productEdit);
+    if (!product) return;
+    editingProductId = String(product.id);
+    $('productName').value = product.name || '';
+    $('productCategory').value = product.categoryId || 'cat-otros';
+    $('productCode').value = product.code || '';
+    $('productCost').value = product.cost ?? 0;
+    $('productPrice').value = product.price ?? 0;
+    $('productStock').value = product.stock ?? 0;
+    $('productFormTitle').textContent = 'Editar producto';
+    $('productSubmit').textContent = 'Guardar cambios';
+    $('productCancel').hidden = false;
+    $('productForm').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const remove = e.target.closest('[data-product-delete]');
+  if (remove) {
+    const product = products.find(p => String(p.id) === remove.dataset.productDelete);
+    if (!product || !confirm(`¿Eliminar “${product.name}” del inventario?`)) return;
+    products = products.filter(p => String(p.id) !== String(product.id));
+    await persist();
+  }
+});
+function resetProductEditor() {
+  editingProductId = null;
+  $('productForm').reset();
+  $('productStock').value = 0;
+  $('productFormTitle').textContent = 'Agregar producto';
+  $('productSubmit').textContent = 'Guardar producto';
+  $('productCancel').hidden = true;
+}
+$('productCancel').addEventListener('click', resetProductEditor);
 $('categoryFilter').addEventListener('change', render);
 $('categoryGrid').addEventListener('click', async e => {
   const edit = e.target.closest('[data-category-edit]');
@@ -214,11 +263,18 @@ $('productForm').addEventListener('submit', async e => {
   e.preventDefault();
   const code = $('productCode').value.trim();
   if (!/^[0-9]+$/.test(code)) return alert('El código debe contener solo números.');
-  if (products.some(p => String(p.code) === code)) return alert('Ese código ya existe en tu inventario. Elige otro.');
+  if (products.some(p => String(p.code) === code && String(p.id) !== String(editingProductId))) return alert('Ese código ya existe en tu inventario. Elige otro.');
   const categoryId = $('productCategory').value;
   if (!categoryId || !categories.some(c => String(c.id) === categoryId)) return alert('Selecciona una categoría para el producto.');
-  products.push({id: Date.now(), name:$('productName').value.trim(), code, categoryId, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value});
-  e.target.reset(); $('productStock').value = 0; await persist();
+  const values = {name:$('productName').value.trim(), code, categoryId, cost:+$('productCost').value, price:+$('productPrice').value, stock:+$('productStock').value};
+  if (editingProductId) {
+    const product = products.find(p => String(p.id) === String(editingProductId));
+    if (!product) return resetProductEditor();
+    Object.assign(product, values);
+  } else {
+    products.push({id: Date.now(), ...values});
+  }
+  resetProductEditor(); await persist();
 });
 $('categoryForm').addEventListener('submit', async e => {
   e.preventDefault();

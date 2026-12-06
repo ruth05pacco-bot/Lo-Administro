@@ -89,11 +89,12 @@
 <section class="view" id="productos">
 <div class="section-heading"><div><p class="eyebrow">INVENTARIO</p><h2>Inventario de productos</h2><p class="section-subtitle">Organiza tus productos, precios y existencias.</p></div></div>
 <form id="productForm" class="form-card">
+<h3 id="productFormTitle">Agregar producto</h3>
 <label>Nombre del producto<input id="productName" required placeholder="Ej. Crema facial"></label>
 <label>Categoría<select id="productCategory" required><option value="">Selecciona una categoría</option></select></label>
 <label>Código numérico que tú asignas<input id="productCode" required inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 00125"></label>
 <div class="two"><label>Costo (S/)<input id="productCost" type="number" min="0" step="0.01" required placeholder="0.00"></label><label>Precio de venta (S/)<input id="productPrice" type="number" min="0" step="0.01" required placeholder="0.00"></label></div>
-<label>Stock inicial<input id="productStock" type="number" min="0" step="1" value="0" required></label><button class="primary" type="submit">Guardar producto</button>
+<label>Stock<input id="productStock" type="number" min="0" step="1" value="0" required></label><div class="form-actions"><button class="primary" id="productSubmit" type="submit">Guardar producto</button><button class="secondary" id="productCancel" type="button" hidden>Cancelar edición</button></div>
 </form>
 <div class="inventory-filters">
 <label class="search-label">Buscar por nombre o código<input id="productSearch" type="search" placeholder="Escribe el nombre o código..."></label>
@@ -134,6 +135,7 @@
 <div class="section-heading"><div><p class="eyebrow">PRECIOS INTELIGENTES</p><h2>Calculadora de precios</h2></div></div>
 <div class="form-card"><label>Costo total por unidad (S/)<input id="calcCost" type="number" min="0" step="0.01" placeholder="Ej. 8.00"></label><label>Margen de ganancia deseado (%)<input id="calcMargin" type="number" min="0" max="95" step="1" value="30"></label><button class="primary" id="calculateBtn" type="button">Calcular precio</button><div class="result" id="calcResult">Ingresa tus costos para calcular un precio sugerido.</div></div>
 </section>
+<div id="productDetailModal" class="detail-modal" hidden><section class="detail-dialog" role="dialog" aria-modal="true" aria-labelledby="productDetailTitle"><button id="productDetailClose" class="detail-close" type="button" aria-label="Cerrar">×</button><p class="eyebrow">FICHA DEL PRODUCTO</p><div id="productDetailContent"></div><p class="hint">Toca los tres puntitos en el inventario para editar o eliminar este producto.</p></section></div>
 </main><footer>LO ADMINISTRO · Versión de prueba conectada a Firebase</footer>
 </div>
 <script type="module" src="app.js"></script>
