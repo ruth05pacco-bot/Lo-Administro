@@ -20,7 +20,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
-let products = [], sales = [], expenses = [], loans = [], currentUser = null;
+let products = [], sales = [], expenses = [], loans = [], currentUser = null, demoMode = false;
 const collections = ["products", "sales", "expenses", "loans"];
 const message = (text, isError = true) => {
   $("authMessage").textContent = text;
@@ -176,6 +176,54 @@ $('calculateBtn').addEventListener('click', () => {
   $('calcResult').innerHTML = `Precio sugerido: <strong>${money(p)}</strong><br>Ganancia por unidad: ${money(p-c)}<br>Margen sobre precio de venta: ${m}%`;
 });
 
+function showLanding() {
+  demoMode = false;
+  products = []; sales = []; expenses = []; loans = [];
+  $('appShell').hidden = true;
+  $('authScreen').hidden = false;
+  $('userLabel').textContent = 'Mi negocio';
+  $('signOut').textContent = 'Salir';
+  message('', false);
+}
+
+function startDemo() {
+  if (currentUser) return;
+  demoMode = true;
+  const today = new Date();
+  const date = today.toLocaleDateString('es-PE');
+  const dueDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3)
+    .toISOString().slice(0, 10);
+  products = [
+    {id:9001, name:'Crema facial de muestra', code:'1001', cost:20, price:32, stock:8},
+    {id:9002, name:'Labial de muestra', code:'1002', cost:8, price:15, stock:12},
+    {id:9003, name:'Organizador de muestra', code:'1003', cost:12, price:22, stock:5}
+  ];
+  sales = [
+    {id:9101, name:'Crema facial de muestra', code:'1001', qty:2, price:32, cost:20, date},
+    {id:9102, name:'Labial de muestra', code:'1002', qty:1, price:15, cost:8, date}
+  ];
+  expenses = [{id:9201, name:'Ejemplo de empaque', amount:6, date}];
+  loans = [{
+    id:9301, product:'Organizador de muestra', code:'1003', productId:9003,
+    person:'Cliente de ejemplo', qty:1, returned:0, due:dueDate, date, returns:[]
+  }];
+  $('authScreen').hidden = true;
+  $('appShell').hidden = false;
+  $('userLabel').textContent = 'Modo demostración';
+  $('signOut').textContent = 'Iniciar sesión';
+  $('today').textContent = new Intl.DateTimeFormat('es-PE', {dateStyle:'medium'}).format(today);
+  if (!$('demoNotice')) {
+    const notice = document.createElement('div');
+    notice.id = 'demoNotice';
+    notice.className = 'demo-notice';
+    notice.textContent = 'Estás en modo demostración. Estos datos son ficticios y solo sirven para probar la aplicación; no se guardan en tu cuenta.';
+    $('inicio').insertBefore(notice, $('inicio').firstChild);
+  }
+  render();
+}
+
+$('demoButton').addEventListener('click', startDemo);
+
 $('googleSignIn').addEventListener('click', async () => {
   $('googleSignIn').disabled = true;
   message('Abriendo Google…', false);
@@ -198,14 +246,15 @@ $('signOut').addEventListener('click', async () => {
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   if (!user) {
-    $('appShell').hidden = true;
-    $('authScreen').hidden = false;
-    $('userLabel').textContent = 'Mi negocio';
+    if (demoMode) return;
+    showLanding();
     return;
   }
+  demoMode = false;
+  $('demoNotice')?.remove();
   $('authScreen').hidden = true;
   $('appShell').hidden = false;
-  $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';
+  $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';\n  $('signOut').textContent = 'Salir';
   $('today').textContent = new Intl.DateTimeFormat('es-PE', {dateStyle:'medium'}).format(new Date());
   try { await loadUserData(); }
   catch (error) {

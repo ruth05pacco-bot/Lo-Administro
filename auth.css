@@ -54,3 +54,13 @@ body{min-height:100vh;min-height:100svh}
 
 /* Ocultar por completo la portada cuando ya existe una sesión */
 #authScreen.auth-screen[hidden] { display: none !important; }
+
+#authScreen .demo-button{
+ display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;
+ margin:24px 0 0;padding:14px 20px;border:1px solid #168d78;border-radius:16px;
+ background:#fff;color:#167d6d;font-size:1rem;font-weight:750;cursor:pointer;
+ transition:background .18s ease,transform .18s ease
+}
+#authScreen .demo-button:hover{background:#effaf6;transform:translateY(-1px)}
+#authScreen .google-button{margin-top:12px}
+.demo-notice{margin:0 0 15px;padding:11px 14px;border:1px solid #cce8e1;border-radius:11px;background:#effaf6;color:#176d65;font-size:12px;line-height:1.5}
