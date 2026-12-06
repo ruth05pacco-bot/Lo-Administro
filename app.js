@@ -116,7 +116,7 @@ function render() {
     (!selectedCategory || String(p.categoryId || "cat-otros") === selectedCategory)
   );
   $('productList').innerHTML = filtered.length ? filtered.map(p =>
-    `<article class="item product-item" data-product-details="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver detalles de ${esc(p.name)}"><div class="product-info"><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code)} · Costo ${money(p.cost)} · Venta ${money(p.price)} · Stock ${p.stock}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span><details class="product-menu"><summary aria-label="Más opciones" title="Más opciones">⋮</summary><div class="product-menu-options"><button type="button" data-product-edit="${esc(p.id)}">✎ Editar</button><button type="button" class="danger" data-product-delete="${esc(p.id)}">▢ Eliminar</button></div></details></article>`
+    `<article class="item product-item" data-product-details="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver detalles de ${esc(p.name)}"><div class="product-thumb">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.style.display='none';this.nextElementSibling.hidden=false"><span hidden>${esc(categories.find(c=>String(c.id)===String(p.categoryId))?.icon||'📦')}</span>` : `<span>${esc(categories.find(c=>String(c.id)===String(p.categoryId))?.icon||'📦')}</span>`}</div><div class="product-info"><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code||'—')}</small><small class="product-stock-label">Stock: ${p.stock} · Costo ${money(p.cost)} · Venta ${money(p.price)}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span><details class="product-menu"><summary aria-label="Más opciones" title="Más opciones">⋮</summary><div class="product-menu-options"><button type="button" data-product-edit="${esc(p.id)}">✎ Editar</button><button type="button" class="danger" data-product-delete="${esc(p.id)}">▢ Eliminar</button></div></details></article>`
   ).join('') : '<div class="empty">No se encontraron productos en esta categoría.</div>';
   const productCategory = $('productCategory');
   if (productCategory) {
@@ -178,7 +178,7 @@ function showProductDetails(p, tab='resumen') {
   const cost = Number(p.cost)||0, price = Number(p.price)||0, stock = Number(p.stock)||0;
   const gain = price-cost, margin = price > 0 ? gain/price*100 : 0;
   const history = movements.filter(m => String(m.productId) === String(p.id)).slice().reverse();
-  const options = Array.from({length:10},(_,i)=>(i+1)*10);
+  const options = Array.from({length:100},(_,i)=>i+1);
   const selected = Number(p.marginReference || 30);
   const image = p.image ? `<img class="detail-product-image" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.style.display='none'">` : `<div class="detail-product-placeholder">${esc(category?.icon || '📦')}</div>`;
   $('productDetailContent').innerHTML = `
