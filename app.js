@@ -115,6 +115,11 @@ function render() {
     (p.name.toLowerCase().includes(q) || String(p.code).includes(q)) &&
     (!selectedCategory || String(p.categoryId || "cat-otros") === selectedCategory)
   );
+  const totalUnits = products.reduce((sum,p)=>sum+(Number(p.stock)||0),0);
+  const lowStock = products.filter(p=>(Number(p.stock)||0)<=3).length;
+  if ($('inventoryProductCount')) $('inventoryProductCount').textContent = products.length;
+  if ($('inventoryUnitCount')) $('inventoryUnitCount').textContent = totalUnits;
+  if ($('inventoryLowCount')) $('inventoryLowCount').textContent = lowStock;
   $('productList').innerHTML = filtered.length ? filtered.map(p =>
     `<article class="item product-item" data-product-details="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver detalles de ${esc(p.name)}"><div class="product-thumb">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.style.display='none';this.nextElementSibling.hidden=false"><span hidden>${esc(categories.find(c=>String(c.id)===String(p.categoryId))?.icon||'📦')}</span>` : `<span>${esc(categories.find(c=>String(c.id)===String(p.categoryId))?.icon||'📦')}</span>`}</div><div class="product-info"><strong>${esc(p.name)}</strong><small>${esc(categoryName(p.categoryId))} · Código: ${esc(p.code||'—')}</small><small class="product-stock-label">Stock: ${p.stock} · Costo ${money(p.cost)} · Venta ${money(p.price)}</small></div><span class="amount">${money(p.price-p.cost)} / ud.</span><details class="product-menu"><summary aria-label="Más opciones" title="Más opciones">⋮</summary><div class="product-menu-options"><button type="button" data-product-edit="${esc(p.id)}">✎ Editar</button><button type="button" class="danger" data-product-delete="${esc(p.id)}">▢ Eliminar</button></div></details></article>`
   ).join('') : '<div class="empty">No se encontraron productos en esta categoría.</div>';
@@ -174,6 +179,7 @@ function addMovement(product, type, qty, note='') {
 let detailProductId = null;
 function showProductDetails(p, tab='resumen') {
   detailProductId = String(p.id);
+  $('productDetailModal').hidden = false;
   const category = categories.find(c => String(c.id) === String(p.categoryId));
   const cost = Number(p.cost)||0, price = Number(p.price)||0, stock = Number(p.stock)||0;
   const gain = price-cost, margin = price > 0 ? gain/price*100 : 0;
@@ -197,6 +203,8 @@ $('productDetailClose').addEventListener('click', () => $('productDetailModal').
 $('productDetailModal').addEventListener('click', e => { if (e.target === $('productDetailModal')) $('productDetailModal').hidden = true; });
 
 $('productList').addEventListener('click', async e => {
+  const keyTarget = e.target.closest('[data-product-details]');
+  if (e.detail === 0 && keyTarget && !e.target.closest('.product-menu')) { const product=products.find(p=>String(p.id)===keyTarget.dataset.productDetails); if(product) showProductDetails(product); return; }
   const details = e.target.closest('[data-product-details]');
   if (details && !e.target.closest('.product-menu')) {
     const product = products.find(p => String(p.id) === details.dataset.productDetails);

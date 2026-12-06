@@ -66,3 +66,15 @@ footer{text-align:center;color:#8a969d;font-size:10px;padding:22px}
 .product-thumb span{font-size:25px}
 .product-stock-label{color:#25805f!important;font-weight:700}
 @media(max-width:520px){.product-item{gap:9px;padding-left:9px}.product-thumb{width:50px;height:50px;flex-basis:50px}.product-info small{font-size:10px}.product-item .amount{font-size:11px}}
+
+
+/* Inventario principal compacto inspirado en el diseño elegido */
+.inventory-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:14px 0 16px;max-width:850px}
+.inventory-stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px 15px;display:grid;grid-template-columns:30px 1fr;column-gap:9px;align-items:center;box-shadow:var(--shadow)}
+.inventory-stat-icon{grid-row:span 2;width:30px;height:30px;border-radius:9px;background:#e9f5f2;color:var(--teal);display:grid;place-items:center;font-weight:900}
+.inventory-stat small{font-size:10px;color:var(--muted)}.inventory-stat strong{font-size:20px;color:var(--ink)}
+.inventory-stat-alert .inventory-stat-icon{background:#fff0ed;color:#c44c43}.inventory-stat-alert strong{color:#b7443d}
+.add-product-disclosure{max-width:850px;margin:0 0 12px}.add-product-disclosure>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:9px;padding:11px 15px;background:var(--teal);color:white;border-radius:12px;font-weight:800;font-size:13px;box-shadow:0 5px 14px rgba(22,135,125,.16)}
+.add-product-disclosure>summary::-webkit-details-marker{display:none}.add-product-disclosure>summary span{font-size:19px;line-height:1}.add-product-disclosure[open] .form-card{margin-top:12px}
+#productDetailModal:not([hidden]){display:grid!important}
+@media(max-width:520px){.inventory-summary{gap:7px}.inventory-stat{padding:10px 8px;grid-template-columns:25px 1fr;column-gap:6px}.inventory-stat-icon{width:25px;height:25px}.inventory-stat small{font-size:9px}.inventory-stat strong{font-size:17px}.add-product-disclosure>summary{width:100%;justify-content:center}}
