@@ -217,7 +217,8 @@ function startDemo() {
     notice.id = 'demoNotice';
     notice.className = 'demo-notice';
     notice.textContent = 'Estás en modo demostración. Estos datos son ficticios y solo sirven para probar la aplicación; no se guardan en tu cuenta.';
-    $('inicio').insertBefore(notice, $('inicio').firstChild);
+    const mainContent = $('appShell').querySelector('main');
+    if (mainContent) mainContent.insertBefore(notice, mainContent.firstChild);
   }
   render();
 }
