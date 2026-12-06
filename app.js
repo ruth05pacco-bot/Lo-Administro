@@ -20,7 +20,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
-let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false;
+let products = [], sales = [], expenses = [], loans = [], categories = [], currentUser = null, demoMode = false, editingCategoryId = null;
 const collections = ["products", "sales", "expenses", "loans", "categories"];
 const defaultCategories = [
   {id:"cat-belleza", name:"Belleza y cosméticos", icon:"✨", isDefault:true},
@@ -138,7 +138,7 @@ function render() {
   if (categoryGrid) {
     categoryGrid.innerHTML = categories.map(c => {
       const count = products.filter(p => String(p.categoryId || "cat-otros") === String(c.id)).length;
-      return `<button type="button" class="category-card" data-category-go="${esc(c.id)}"><span class="category-emoji">${esc(c.icon || "📦")}</span><span class="category-name">${esc(c.name)}</span><small>${count} ${count === 1 ? "producto" : "productos"}</small></button>`;
+      return `<div class="category-card"><button type="button" class="category-main" data-category-go="${esc(c.id)}"><span class="category-emoji">${esc(c.icon || "📦")}</span><span class="category-name">${esc(c.name)}</span><small>${count} ${count === 1 ? "producto" : "productos"}</small></button><div class="category-actions"><button type="button" class="category-action" data-category-edit="${esc(c.id)}">✎ Editar</button>${c.isDefault ? '' : `<button type="button" class="category-action danger" data-category-delete="${esc(c.id)}">Eliminar</button>`}</div></div>`;
     }).join('') || '<div class="empty">Todavía no hay categorías.</div>';
   }
   const opts = products.map(p => `<option value="${p.id}">${esc(p.name)} · Código ${esc(p.code)} · Stock ${p.stock}</option>`).join('');
@@ -169,13 +169,46 @@ function render() {
 }
 $('productSearch').addEventListener('input', render);
 $('categoryFilter').addEventListener('change', render);
-$('categoryGrid').addEventListener('click', e => {
+$('categoryGrid').addEventListener('click', async e => {
+  const edit = e.target.closest('[data-category-edit]');
+  if (edit) {
+    const category = categories.find(c => String(c.id) === edit.dataset.categoryEdit);
+    if (!category) return;
+    editingCategoryId = String(category.id);
+    $('categoryName').value = category.name;
+    $('categoryIcon').value = category.icon || '📦';
+    $('categoryFormTitle').textContent = 'Editar categoría';
+    $('categorySubmit').textContent = 'Guardar cambios';
+    $('categoryCancel').hidden = false;
+    $('categoryName').focus();
+    $('categoryForm').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const remove = e.target.closest('[data-category-delete]');
+  if (remove) {
+    const category = categories.find(c => String(c.id) === remove.dataset.categoryDelete);
+    if (!category) return;
+    const used = products.filter(p => String(p.categoryId || 'cat-otros') === String(category.id)).length;
+    if (used) return alert(`No puedes eliminar esta categoría porque tiene ${used} producto(s). Primero cambia esos productos a otra categoría.`);
+    if (!confirm(`¿Eliminar la categoría “${category.name}”?`)) return;
+    categories = categories.filter(c => String(c.id) !== String(category.id));
+    await persist();
+    return;
+  }
   const card = e.target.closest('[data-category-go]');
   if (!card) return;
   $('categoryFilter').value = card.dataset.categoryGo;
   switchTab('productos');
   render();
 });
+function resetCategoryEditor() {
+  editingCategoryId = null;
+  $('categoryForm').reset();
+  $('categoryFormTitle').textContent = 'Crear mi categoría';
+  $('categorySubmit').textContent = '＋ Crear categoría';
+  $('categoryCancel').hidden = true;
+}
+$('categoryCancel').addEventListener('click', resetCategoryEditor);
 
 $('productForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -192,11 +225,18 @@ $('categoryForm').addEventListener('submit', async e => {
   const name = $('categoryName').value.trim();
   const normalized = name.toLocaleLowerCase('es');
   if (!name) return;
-  if (categories.some(c => c.name.trim().toLocaleLowerCase('es') === normalized)) {
+  if (categories.some(c => String(c.id) !== String(editingCategoryId) && c.name.trim().toLocaleLowerCase('es') === normalized)) {
     return alert('Ya existe una categoría con ese nombre.');
   }
-  categories.push({id:'cat-' + Date.now(), name, icon:$('categoryIcon').value || '📦', isDefault:false});
-  e.target.reset();
+  if (editingCategoryId) {
+    const category = categories.find(c => String(c.id) === String(editingCategoryId));
+    if (!category) return resetCategoryEditor();
+    category.name = name;
+    category.icon = $('categoryIcon').value || '📦';
+  } else {
+    categories.push({id:'cat-' + Date.now(), name, icon:$('categoryIcon').value || '📦', isDefault:false});
+  }
+  resetCategoryEditor();
   await persist();
   switchTab('catalogo');
 });

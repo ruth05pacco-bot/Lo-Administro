@@ -68,7 +68,7 @@
   </div>
   <div id="categoryGrid" class="category-grid" aria-live="polite"></div>
   <div class="panel category-create-panel">
-    <div class="section-heading"><div><p class="eyebrow">TU CATÁLOGO</p><h2>Crear mi categoría</h2><p class="section-subtitle">Agrega categorías propias según el tipo de negocio que tengas.</p></div></div>
+    <div class="section-heading"><div><p class="eyebrow">TU CATÁLOGO</p><h2 id="categoryFormTitle">Crear mi categoría</h2><p class="section-subtitle">Agrega categorías propias o edita las que ya vienen establecidas.</p></div></div>
     <form id="categoryForm" class="form-card category-form">
       <label>Nombre de la categoría<input id="categoryName" maxlength="35" required placeholder="Ej. Accesorios para celular"></label>
       <label>Elige un icono
@@ -81,7 +81,7 @@
           <option value="🛠️">🛠️ Herramientas</option><option value="💍">💍 Accesorios</option>
         </select>
       </label>
-      <button class="primary" type="submit">＋ Crear categoría</button>
+      <div class="category-form-actions"><button id="categorySubmit" class="primary" type="submit">＋ Crear categoría</button><button id="categoryCancel" class="secondary" type="button" hidden>Cancelar edición</button></div>
     </form>
   </div>
   <p class="notice">Las categorías de tu cuenta son privadas. En el modo demostración podrás probarlas sin guardar cambios en tu cuenta.</p>
