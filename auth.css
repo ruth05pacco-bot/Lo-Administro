@@ -64,3 +64,10 @@ body{min-height:100vh;min-height:100svh}
 #authScreen .demo-button:hover{background:#effaf6;transform:translateY(-1px)}
 #authScreen .google-button{margin-top:12px}
 .demo-notice{margin:0 0 15px;padding:11px 14px;border:1px solid #cce8e1;border-radius:11px;background:#effaf6;color:#176d65;font-size:12px;line-height:1.5}
+
+/* Selector de idioma accesible desde la portada, antes de iniciar sesión o entrar a demo */
+#authScreen .welcome-language-bar{position:absolute;z-index:5;top:max(18px,env(safe-area-inset-top));right:18px;display:flex;justify-content:flex-end;width:calc(100% - 36px);pointer-events:none}
+#authScreen .language-top-control{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 13px;border:1px solid rgba(20,85,78,.12);border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 5px 18px rgba(25,75,70,.10);color:#536c6a;font-size:18px;backdrop-filter:blur(10px)}
+#authScreen #languageSelectTop{border:0;outline:0;background:transparent;color:#203b3b;font:700 14px system-ui,sans-serif;cursor:pointer;min-width:58px;padding:8px 2px}
+#authScreen.auth-screen{padding-top:82px}
+@media(max-width:520px){#authScreen .welcome-language-bar{top:max(14px,env(safe-area-inset-top));right:16px;width:calc(100% - 32px)}#authScreen .language-top-control{min-height:44px;padding:0 11px}#authScreen.auth-screen{padding-top:76px}}
