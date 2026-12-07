@@ -480,21 +480,41 @@ function startDemo() {
 
 $('demoButton').addEventListener('click', startDemo);
 
-$('googleSignIn').addEventListener('click', async () => {
-  $('googleSignIn').disabled = true;
+async function loginWithGoogle() {
+  const landingButton = $('googleSignIn');
+  const headerButton = $('signOut');
+  landingButton.disabled = true;
+  headerButton.disabled = true;
   message('Abriendo Google…', false);
-  try { await signInWithPopup(auth, provider); }
-  catch (error) {
-    console.error(error);
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    console.error('Error al iniciar sesión desde PACORA:', error);
+    const wasDemo = demoMode && !currentUser;
+    if (wasDemo) {
+      showLanding();
+    }
     const friendly = error.code === 'auth/unauthorized-domain'
       ? 'Este dominio aún no está autorizado en Firebase. Debemos agregar el dominio de GitHub Pages.'
       : error.code === 'auth/popup-closed-by-user'
       ? 'Se cerró la ventana de Google. Puedes intentarlo nuevamente.'
-      : 'No se pudo iniciar sesión. Revisa la configuración y vuelve a intentarlo.';
+      : error.code === 'auth/popup-blocked'
+      ? 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo otra vez.'
+      : 'No se pudo iniciar sesión. Revisa tu conexión y vuelve a intentarlo.';
     message(friendly);
-  } finally { $('googleSignIn').disabled = false; }
-});
+  } finally {
+    landingButton.disabled = false;
+    headerButton.disabled = false;
+  }
+}
+
+$('googleSignIn').addEventListener('click', loginWithGoogle);
 $('signOut').addEventListener('click', async () => {
+  if (demoMode && !currentUser) {
+    // Desde la demo, el botón superior debe iniciar Google directamente.
+    await loginWithGoogle();
+    return;
+  }
   try { await signOut(auth); }
   catch (error) { console.error(error); alert('No se pudo cerrar la sesión.'); }
 });
