@@ -49,7 +49,8 @@ function applyLanguage(lang) {
   const select = $('languageSelect');
   if (select && select.value !== lang) select.value = lang;
   const status = $('languageSaveStatus');
-  if (status) status.textContent = lang==='es' ? 'Tu elección se recordará automáticamente en este dispositivo o en tu cuenta.' : ({en:'Your choice will be remembered automatically on this device or in your account.',pt:'Sua escolha será lembrada automaticamente neste dispositivo ou na sua conta.',fr:'Votre choix sera mémorisé automatiquement sur cet appareil ou dans votre compte.',it:'La tua scelta verrà ricordata automaticamente su questo dispositivo o nel tuo account.'}[lang]);
+  const statusText = lang==='es' ? 'Tu elección se recordará automáticamente en este dispositivo o en tu cuenta.' : ({en:'Your choice will be remembered automatically on this device or in your account.',pt:'Sua escolha será lembrada automaticamente neste dispositivo ou na sua conta.',fr:'Votre choix sera mémorisé automatiquement sur cet appareil ou dans votre compte.',it:'La tua scelta verrà ricordata automaticamente su questo dispositivo o nel tuo account.'}[lang]);
+  if (status && status.textContent !== statusText) status.textContent = statusText;
 }
 let currentLanguage = localStorage.getItem('pacora-language') || 'es';
 async function saveLanguagePreference(lang) {
