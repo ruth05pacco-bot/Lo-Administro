@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#142b3b">
 <meta name="description" content="Administra productos, ventas, gastos, préstamos y devoluciones.">
-<title>Lo Administro</title>
+<title>PACORA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css?v=20261206-2">
-<link rel="stylesheet" href="auth.css?v=20261206-2">
+<link rel="stylesheet" href="styles.css?v=pacora-idiomas-1">
+<link rel="stylesheet" href="auth.css?v=pacora-idiomas-1">
 </head>
 <body>
 <section id="authScreen" class="auth-screen">
   <div class="auth-card">
     <div class="auth-logo">
       <img src="./logo.svg" alt="" class="auth-logo-icon">
-      <div class="brand auth-brand">LO <span>ADMINISTRO</span></div>
+      <div class="brand auth-brand">PACORA</div>
     </div>
     <p class="auth-subtitle">Tu negocio bajo control.</p>
     <h1>Bienvenido</h1>
@@ -30,7 +30,7 @@
 
 <div id="appShell" hidden>
 <header class="topbar">
-  <div class="brand-wrap"><div class="brand-mark">LA</div><div><div class="brand">LO <span>ADMINISTRO</span></div><p>Tu negocio bajo control.</p></div></div>
+  <div class="brand-wrap"><div class="brand-mark">LA</div><div><div class="brand">PACORA</div><p>Tu negocio bajo control.</p></div></div>
   <div class="account-area"><span id="userLabel" class="pill">Mi negocio</span><button id="signOut" class="signout-button" type="button">Salir</button></div>
 </header>
 <main>
@@ -48,6 +48,7 @@
 <button class="tab" data-tab="gastos"><span class="tab-icon">◈</span><span>Gastos</span></button>
 <button class="tab" data-tab="prestamos"><span class="tab-icon">⇄</span><span>Préstamos</span></button>
 <button class="tab" data-tab="calculadora"><span class="tab-icon">⌗</span><span>Calculadora</span></button>
+<button class="tab" data-tab="configuracion"><span class="tab-icon">⚙</span><span>Configuración</span></button>
 </nav>
 <section class="view active" id="inicio">
 <div class="section-heading"><div><p class="eyebrow">GESTIÓN DIARIA</p><h2>Accesos rápidos</h2><p class="section-subtitle">Las tareas más habituales de tu negocio, a un solo toque.</p></div></div>
@@ -139,12 +140,16 @@
 <p class="hint">Los productos devueltos en buen estado vuelven al stock disponible. Los dañados quedan fuera del stock disponible.</p>
 </form>
 </section>
+<section class="view" id="configuracion">
+<div class="section-heading"><div><p class="eyebrow">PERSONALIZA PACORA</p><h2>Configuración</h2><p class="section-subtitle">Adapta la aplicación a tu idioma.</p></div></div>
+<div class="form-card language-settings"><label for="languageSelect">Idioma de la aplicación</label><select id="languageSelect" aria-label="Idioma de la aplicación"><option value="es">🇵🇪 Español</option><option value="en">🇺🇸 English</option><option value="pt">🇧🇷 Português</option><option value="fr">🇫🇷 Français</option><option value="it">🇮🇹 Italiano</option></select><p class="hint" id="languageSaveStatus">Tu elección se recordará automáticamente en este dispositivo o en tu cuenta.</p></div>
+</section>
 <section class="view" id="calculadora">
 <div class="section-heading"><div><p class="eyebrow">PRECIOS INTELIGENTES</p><h2>Calculadora de precios</h2></div></div>
 <div class="form-card"><label>Costo total por unidad (S/)<input id="calcCost" type="number" min="0" step="0.01" placeholder="Ej. 8.00"></label><label>Margen de ganancia deseado (%)<input id="calcMargin" type="number" min="0" max="95" step="1" value="30"></label><button class="primary" id="calculateBtn" type="button">Calcular precio</button><div class="result" id="calcResult">Ingresa tus costos para calcular un precio sugerido.</div></div>
 </section>
 <div id="productDetailModal" class="detail-modal" hidden><section class="detail-dialog detail-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="productDetailTitle"><button id="productDetailClose" class="detail-close" type="button" aria-label="Cerrar">×</button><p class="eyebrow">CENTRO DE CONTROL</p><div id="productDetailContent"></div></section></div>
-</main><footer>LO ADMINISTRO · Versión de prueba conectada a Firebase</footer>
+</main><footer>PACORA · Tu negocio, tu control, tu crecimiento</footer>
 </div>
-<script type="module" src="app.js?v=20261206-2"></script>
+<script type="module" src="app.js?v=pacora-idiomas-1"></script>
 </body></html>
