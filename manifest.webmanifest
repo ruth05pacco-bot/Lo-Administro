@@ -1,8 +1,8 @@
 {
   "name": "PACORA",
   "short_name": "PACORA",
-  "description": "Tu negocio bajo control",
-  "start_url": "./",
+  "description": "PACORA: tu negocio bajo control.",
+  "start_url": "./?app=pacora-v2",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eaf4fc",

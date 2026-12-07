@@ -139,10 +139,25 @@ async function persist() {
     alert("No se pudieron guardar los cambios. Revisa tu conexión e inténtalo de nuevo. Tus datos en pantalla no se han borrado.");
   }
 }
-function switchTab(n) {
+let currentAppTab = 'inicio';
+function switchTab(n, options = {}) {
+  const target = document.getElementById(n);
+  if (!target || !target.classList.contains('view')) return;
+  currentAppTab = n;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === n));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === n));
+  // Mantener el historial del navegador para que Atrás/Adelante recorran las secciones.
+  if (!options.fromHistory && history.state?.pacoraTab !== n) {
+    history.pushState({ ...(history.state || {}), pacoraTab: n }, '', `#${n}`);
+  }
 }
+if (!history.state?.pacoraTab) {
+  history.replaceState({ ...(history.state || {}), pacoraTab: 'inicio' }, '', location.pathname + location.search + '#inicio');
+}
+window.addEventListener('popstate', event => {
+  const tab = event.state?.pacoraTab;
+  if (tab) switchTab(tab, { fromHistory: true });
+});
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
 
