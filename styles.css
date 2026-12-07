@@ -83,7 +83,3 @@ footer{text-align:center;color:#8a969d;font-size:10px;padding:22px}
 .product-detail-button{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:9px;padding:7px 9px;font:700 11px inherit;cursor:pointer;white-space:nowrap}
 .product-detail-button:hover{background:#e9f5f2}
 @media(max-width:520px){.product-detail-button{padding:6px 7px;font-size:10px}}
-
-/* PACORA language settings */
-.language-settings { max-width: 560px; }
-.language-settings select { width: 100%; min-height: 48px; border: 1px solid var(--border, #d9e2e8); border-radius: 12px; padding: 10px 12px; background: white; color: var(--text, #173042); font: inherit; }

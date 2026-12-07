@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDqza2Apd352nEcsQOpVzcJe11LrxmauRQ",
@@ -22,58 +22,6 @@ const $ = id => document.getElementById(id);
 const money = n => 'S/ ' + Number(n || 0).toFixed(2);
 let products = [], sales = [], expenses = [], loans = [], categories = [], movements = [], currentUser = null, demoMode = false, editingCategoryId = null, editingProductId = null;
 const collections = ["products", "sales", "expenses", "loans", "categories", "movements"];
-
-// PACORA: idioma independiente por usuario y disponible también en modo demostración.
-const languageNames = {es:'Español', en:'English', pt:'Português', fr:'Français', it:'Italiano'};
-const languageFlags = {es:'🇵🇪', en:'🇺🇸', pt:'🇧🇷', fr:'🇫🇷', it:'🇮🇹'};
-const translations = {
- en:{'Inicio':'Home','Catálogo':'Catalog','Inventario':'Inventory','Ventas':'Sales','Gastos':'Expenses','Préstamos':'Loans','Calculadora':'Calculator','Configuración':'Settings','Tu negocio bajo control.':'Your business under control.','¡Hola, emprendedor!':'Hello, entrepreneur!','Aquí tienes el resumen de la actividad de tu negocio.':'Here is your business activity overview.','PANEL PRINCIPAL':'MAIN DASHBOARD','GESTIÓN DIARIA':'DAILY MANAGEMENT','Accesos rápidos':'Quick actions','Las tareas más habituales de tu negocio, a un solo toque.':'Your most common business tasks, one tap away.','Agregar producto':'Add product','Actualizar inventario':'Update inventory','Registrar venta':'Record sale','Guardar una operación':'Save a transaction','Registrar gasto':'Record expense','Controlar egresos':'Track expenses','Prestar producto':'Lend product','Controlar devoluciones':'Track returns','Últimos movimientos':'Recent activity','Un vistazo a las operaciones recientes.':'A look at recent transactions.','ACTIVIDAD':'ACTIVITY','Catálogo de categorías':'Category catalog','Agrupa tus productos para encontrarlos más rápido.':'Group products to find them faster.','PERSONALIZABLE':'CUSTOMIZABLE','Crear mi categoría':'Create my category','Nombre de la categoría':'Category name','Elige un icono':'Choose an icon','Inventario de productos':'Product inventory','Todo el control de tus productos en un solo lugar.':'All your product control in one place.','Productos':'Products','Unidades totales':'Total units','Stock bajo':'Low stock','Buscar por nombre o código':'Search by name or code','Filtrar por categoría':'Filter by category','Registrar una venta':'Record a sale','Selecciona un producto y registra la cantidad vendida.':'Select a product and enter the quantity sold.','Buscar y seleccionar producto':'Find and select a product','Cantidad':'Quantity','Precio unitario (S/)':'Unit price (S/)','Guardar venta':'Save sale','Registrar un gasto':'Record an expense','Anota los gastos para conocer el resultado real del negocio.':'Record expenses to understand your business results.','Descripción':'Description','Monto (S/)':'Amount (S/)','Guardar gasto':'Save expense','Control de préstamos':'Loan tracking','Registra quién recibe tus productos y cuándo debe devolverlos.':'Record who receives your products and when they must return them.','Persona que lo recibe':'Recipient','Fecha prevista de devolución':'Expected return date','Registrar préstamo':'Record loan','Registrar devolución':'Record return','Cantidad devuelta':'Returned quantity','Estado del producto':'Product condition','Bueno':'Good','Dañado':'Damaged','Guardar devolución':'Save return','Calculadora de precios':'Price calculator','Costo total por unidad (S/)':'Total cost per unit (S/)','Margen de ganancia deseado (%)':'Desired profit margin (%)','Calcular precio':'Calculate price','Configuración':'Settings','PERSONALIZA PACORA':'CUSTOMIZE PACORA','Idioma de la aplicación':'App language','Adapta la aplicación a tu idioma.':'Set the app to your language.','Tu elección se recordará automáticamente en este dispositivo o en tu cuenta.':'Your choice will be remembered on this device or in your account.','Salir':'Sign out','Modo demostración':'Demo mode','Explorar demostración':'Explore demo','Iniciar sesión con Google':'Sign in with Google'},
- pt:{'Inicio':'Início','Catálogo':'Catálogo','Inventario':'Estoque','Ventas':'Vendas','Gastos':'Despesas','Préstamos':'Empréstimos','Calculadora':'Calculadora','Configuración':'Configurações','Tu negocio bajo control.':'Seu negócio sob controle.','¡Hola, emprendedor!':'Olá, empreendedor!','Aquí tienes el resumen de la actividad de tu negocio.':'Aqui está o resumo da atividade do seu negócio.','PANEL PRINCIPAL':'PAINEL PRINCIPAL','Accesos rápidos':'Acessos rápidos','Agregar producto':'Adicionar produto','Registrar venta':'Registrar venda','Registrar gasto':'Registrar despesa','Prestar producto':'Emprestar produto','Últimos movimientos':'Movimentações recentes','Catálogo de categorías':'Catálogo de categorias','Crear mi categoría':'Criar minha categoria','Nombre de la categoría':'Nome da categoria','Inventario de productos':'Estoque de produtos','Productos':'Produtos','Unidades totales':'Unidades totais','Stock bajo':'Estoque baixo','Registrar una venta':'Registrar uma venda','Selecciona un producto y registra la cantidad vendida.':'Selecione um produto e informe a quantidade vendida.','Guardar venta':'Salvar venda','Registrar un gasto':'Registrar uma despesa','Guardar gasto':'Salvar despesa','Control de préstamos':'Controle de empréstimos','Registrar préstamo':'Registrar empréstimo','Registrar devolución':'Registrar devolução','Guardar devolución':'Salvar devolução','Calculadora de precios':'Calculadora de preços','Calcular precio':'Calcular preço','Configuración':'Configurações','Idioma de la aplicación':'Idioma do aplicativo','Adapta la aplicación a tu idioma.':'Adapte o aplicativo ao seu idioma.','Salir':'Sair','Modo demostración':'Modo de demonstração'},
- fr:{'Inicio':'Accueil','Catálogo':'Catalogue','Inventario':'Stock','Ventas':'Ventes','Gastos':'Dépenses','Préstamos':'Prêts','Calculadora':'Calculatrice','Configuración':'Paramètres','Tu negocio bajo control.':'Votre activité sous contrôle.','¡Hola, emprendedor!':'Bonjour, entrepreneur !','Accesos rápidos':'Accès rapides','Agregar producto':'Ajouter un produit','Registrar venta':'Enregistrer une vente','Registrar gasto':'Enregistrer une dépense','Últimos movimientos':'Activité récente','Catálogo de categorías':'Catalogue de catégories','Crear mi categoría':'Créer ma catégorie','Nombre de la categoría':'Nom de la catégorie','Inventario de productos':'Stock des produits','Productos':'Produits','Unidades totales':'Unités totales','Stock bajo':'Stock faible','Registrar una venta':'Enregistrer une vente','Guardar venta':'Enregistrer la vente','Registrar un gasto':'Enregistrer une dépense','Guardar gasto':'Enregistrer la dépense','Control de préstamos':'Suivi des prêts','Registrar préstamo':'Enregistrer un prêt','Registrar devolución':'Enregistrer un retour','Guardar devolución':'Enregistrer le retour','Calculadora de precios':'Calculateur de prix','Calcular precio':'Calculer le prix','Idioma de la aplicación':'Langue de l’application','Configuración':'Paramètres','Salir':'Déconnexion','Modo demostración':'Mode démo'},
- it:{'Inicio':'Home','Catálogo':'Catalogo','Inventario':'Magazzino','Ventas':'Vendite','Gastos':'Spese','Préstamos':'Prestiti','Calculadora':'Calcolatrice','Configuración':'Impostazioni','Tu negocio bajo control.':'La tua attività sotto controllo.','¡Hola, emprendedor!':'Ciao, imprenditore!','Accesos rápidos':'Accessi rapidi','Agregar producto':'Aggiungi prodotto','Registrar venta':'Registra vendita','Registrar gasto':'Registra spesa','Últimos movimientos':'Attività recenti','Catálogo de categorías':'Catalogo categorie','Crear mi categoría':'Crea la mia categoria','Nombre de la categoría':'Nome categoria','Inventario de productos':'Inventario prodotti','Productos':'Prodotti','Unidades totales':'Unità totali','Stock bajo':'Scorte basse','Registrar una venta':'Registra una vendita','Guardar venta':'Salva vendita','Registrar un gasto':'Registra una spesa','Guardar gasto':'Salva spesa','Control de préstamos':'Gestione prestiti','Registrar préstamo':'Registra prestito','Registrar devolución':'Registra restituzione','Guardar devolución':'Salva restituzione','Calculadora de precios':'Calcolatore prezzi','Calcular precio':'Calcola prezzo','Idioma de la aplicación':'Lingua dell’applicazione','Configuración':'Impostazioni','Salir':'Esci','Modo demostración':'Modalità demo'}
-};
-const originalTextNodes = new WeakMap();
-function applyLanguage(lang) {
-  const dict = translations[lang] || {};
-  document.documentElement.lang = lang;
-  document.title = 'PACORA';
-  const walker = document.createTreeWalker(document.getElementById('appShell'), NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walker.nextNode())) {
-    if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
-    const original = originalTextNodes.get(node);
-    let translated = original;
-    for (const [from,to] of Object.entries(dict)) translated = translated.split(from).join(to);
-    if (node.nodeValue !== translated) node.nodeValue = translated;
-  }
-  const select = $('languageSelect');
-  if (select && select.value !== lang) select.value = lang;
-  const status = $('languageSaveStatus');
-  const statusText = lang==='es' ? 'Tu elección se recordará automáticamente en este dispositivo o en tu cuenta.' : ({en:'Your choice will be remembered automatically on this device or in your account.',pt:'Sua escolha será lembrada automaticamente neste dispositivo ou na sua conta.',fr:'Votre choix sera mémorisé automatiquement sur cet appareil ou dans votre compte.',it:'La tua scelta verrà ricordata automaticamente su questo dispositivo o nel tuo account.'}[lang]);
-  if (status && status.textContent !== statusText) status.textContent = statusText;
-}
-let currentLanguage = localStorage.getItem('pacora-language') || 'es';
-async function saveLanguagePreference(lang) {
-  currentLanguage = languageNames[lang] ? lang : 'es';
-  localStorage.setItem('pacora-language', currentLanguage);
-  applyLanguage(currentLanguage);
-  if (currentUser && !demoMode) {
-    try { await setDoc(doc(db, 'users', currentUser.uid, 'settings', 'preferences'), {language: currentLanguage}, {merge:true}); }
-    catch (error) { console.error('No se pudo guardar el idioma en la cuenta:', error); }
-  }
-}
-$('languageSelect')?.addEventListener('change', e => saveLanguagePreference(e.target.value));
-async function loadLanguagePreference(user) {
-  let lang = localStorage.getItem('pacora-language') || 'es';
-  try {
-    const snap = await getDoc(doc(db, 'users', user.uid, 'settings', 'preferences'));
-    if (snap.exists() && languageNames[snap.data().language]) lang = snap.data().language;
-  } catch (error) { console.warn('Se usará el idioma guardado en este dispositivo.', error); }
-  currentLanguage = lang;
-  localStorage.setItem('pacora-language', lang);
-  applyLanguage(lang);
-}
-
 const defaultCategories = [
   {id:"cat-belleza", name:"Belleza y cosméticos", icon:"✨", isDefault:true},
   {id:"cat-ropa", name:"Ropa y accesorios", icon:"👕", isDefault:true},
@@ -473,7 +421,6 @@ function startDemo() {
     if (mainContent) mainContent.insertBefore(notice, mainContent.firstChild);
   }
   render();
-  applyLanguage(currentLanguage);
 }
 
 $('demoButton').addEventListener('click', startDemo);
@@ -511,11 +458,9 @@ onAuthStateChanged(auth, async user => {
   $('userLabel').textContent = user.displayName || user.email || 'Mi negocio';
   $('signOut').textContent = 'Salir';
   $('today').textContent = new Intl.DateTimeFormat('es-PE', {dateStyle:'medium'}).format(new Date());
-  try { await loadLanguagePreference(user); await loadUserData(); applyLanguage(currentLanguage); }
+  try { await loadUserData(); }
   catch (error) {
     console.error(error);
     alert('No se pudieron cargar tus datos. Es posible que falten publicar las reglas de seguridad de Firestore.');
   }
 });
-const languageObserver = new MutationObserver(() => { if (currentLanguage !== 'es') applyLanguage(currentLanguage); });
-languageObserver.observe(document.getElementById('appShell'), {childList:true, subtree:true, characterData:true});
