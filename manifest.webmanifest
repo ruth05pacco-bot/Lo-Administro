@@ -1,12 +1,12 @@
 {
-  "name": "Lo Administro",
-  "short_name": "Lo Administro",
+  "name": "PACORA",
+  "short_name": "PACORA",
   "description": "Tu negocio bajo control",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f7f8",
-  "theme_color": "#142b3b",
+  "background_color": "#eaf4fc",
+  "theme_color": "#073b70",
   "icons": [
     {
       "src": "icon.svg",

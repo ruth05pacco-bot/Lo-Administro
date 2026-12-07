@@ -26,7 +26,7 @@ body{min-height:100vh;min-height:100svh}
  box-shadow:0 24px 70px rgba(28,80,69,.15);backdrop-filter:blur(10px)
 }
 #authScreen .auth-logo{display:flex;flex-direction:column;align-items:center;margin:0 0 10px}
-#authScreen .auth-logo-icon{width:116px;height:116px;object-fit:contain;margin-bottom:10px}
+#authScreen .auth-logo-icon{width:116px;height:116px;object-fit:contain;margin-bottom:10px;border-radius:22px;background:#000}
 #authScreen .auth-brand{display:block;margin:0;color:#163d3e;font-size:clamp(1.3rem,5vw,1.65rem);font-weight:850;letter-spacing:.06em}
 #authScreen .auth-brand span{color:#159a88}
 #authScreen .auth-subtitle{margin:8px 0 28px;color:#6f8581;font-size:1rem}
@@ -71,3 +71,41 @@ body{min-height:100vh;min-height:100svh}
 #authScreen #languageSelectTop{border:0;outline:0;background:transparent;color:#203b3b;font:700 14px system-ui,sans-serif;cursor:pointer;min-width:58px;padding:8px 2px}
 #authScreen.auth-screen{padding-top:82px}
 @media(max-width:520px){#authScreen .welcome-language-bar{top:max(14px,env(safe-area-inset-top));right:16px;width:calc(100% - 32px)}#authScreen .language-top-control{min-height:44px;padding:0 11px}#authScreen.auth-screen{padding-top:76px}}
+
+/* PACORA: selector superior con nombres completos */
+.welcome-language-bar{display:flex;justify-content:flex-end;align-items:center;position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;z-index:3}
+.language-top-control{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);border:1px solid rgba(20,80,80,.10);border-radius:18px;padding:10px 12px;box-shadow:0 8px 24px rgba(20,60,60,.08)}
+.language-top-control select{max-width:min(56vw,230px);min-width:150px;border:0;background:transparent;color:#203b3b;font:inherit;font-weight:650;outline:none;padding:3px 2px}
+@media(max-width:420px){.language-top-control select{min-width:135px;font-size:14px}.welcome-language-bar{right:12px;top:max(12px,env(safe-area-inset-top))}}
+
+
+/* PACORA bienvenida: azul profundo, celeste y turquesa */
+#authScreen.auth-screen{
+ background:
+  radial-gradient(ellipse at 5% 0%,rgba(44,198,215,.30),transparent 34%),
+  radial-gradient(ellipse at 100% 100%,rgba(21,153,204,.22),transparent 38%),
+  linear-gradient(145deg,#062f5d 0%,#07568a 48%,#078caa 100%);
+}
+#authScreen.auth-screen:before,#authScreen.auth-screen:after{
+ background:linear-gradient(110deg,rgba(38,211,220,.28),rgba(82,171,235,.04));
+}
+#authScreen .auth-card{
+ color:#17324f;background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(237,248,255,.97));
+ border:1px solid rgba(255,255,255,.9);
+ box-shadow:0 26px 75px rgba(0,27,61,.30);
+}
+#authScreen .auth-brand{color:#073b70}
+#authScreen .auth-brand span{color:#078eb0}
+#authScreen .auth-subtitle{color:#58758c}
+#authScreen .auth-card h1{color:#073b70}
+#authScreen .auth-card p:not(.auth-subtitle):not(.auth-message){color:#55728a}
+#authScreen .demo-button{
+ border-color:#078da9;background:linear-gradient(120deg,#f7fdff,#e5f8fb);color:#08758f
+}
+#authScreen .demo-button:hover{background:#dff5fa}
+#authScreen .google-button{
+ background:linear-gradient(120deg,#0878b9,#08a6a0);
+ box-shadow:0 10px 24px rgba(8,126,174,.25)
+}
+#authScreen .google-button:hover{box-shadow:0 14px 28px rgba(8,126,174,.32)}
+#authScreen .language-top-control{border-color:rgba(70,192,218,.35);box-shadow:0 7px 22px rgba(0,37,75,.18)}
